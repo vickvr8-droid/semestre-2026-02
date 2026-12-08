@@ -77918,7 +77918,7 @@ function Lienzo(b, p, W, H, M, uid) {
   d.fin = () => `<defs><clipPath id="cd${uid}"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#cd${uid})">${s}</g>`;
   return d;
 }
-// Atajos tipo YouTube (08/12) para TODOS los reproductores (videos «desde cero», mocion, animaciones): J −10 s, K pausa/sigue, L +10 s, ← −5 s, → +5 s.
+// Atajos tipo YouTube (08/12) para TODOS los reproductores (videos «desde cero», mocion, animaciones): J −10 s, K o espacio pausa/sigue, L +10 s, ← −5 s, → +5 s.
 // Recibe las teclas: el ampliado (⛶); si no, el último que se tocó (si se ve); si no, el visible más cerca del centro de la pantalla.
 // Las flechas solo van al ampliado o al último tocado, para no quitarle a la vista de lección sus flechas de paso (40-vistas.js).
 const DIBS = new Set(); let dibAct = null;
@@ -77929,9 +77929,10 @@ const dibElige = flecha => { DIBS.forEach(x => { if (!x.c.isConnected) DIBS.dele
   let best = null, bd = Infinity; const cy = innerHeight / 2;
   DIBS.forEach(x => { if (!dibVisible(x.c)) return; const r = x.c.getBoundingClientRect(), dd = Math.abs((r.top + r.bottom) / 2 - cy); if (dd < bd) { bd = dd; best = x; } }); return best; };
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-  const k = e.key, seg = { j: -10, J: -10, l: 10, L: 10, ArrowLeft: -5, ArrowRight: 5 }[k], tog = k === 'k' || k === 'K';
+  const k = e.key, seg = { j: -10, J: -10, l: 10, L: 10, ArrowLeft: -5, ArrowRight: 5 }[k], tog = k === 'k' || k === 'K' || k === ' ';
   if (seg === undefined && !tog) return;
   const t = e.target; if (t && t.closest && (t.closest('textarea,select,[contenteditable]') || (t.tagName === 'INPUT' && !t.classList.contains('tline')))) return;
+  if (k === ' ' && t && t.closest && t.closest('button,a,summary')) return;   // espacio sobre un botón: que haga su clic normal (si no, pausaría dos veces)
   const x = dibElige(k.startsWith('Arrow')); if (!x) return;
   e.preventDefault(); e.stopImmediatePropagation(); if (tog) x.toggle(); else x.salta(seg); }, true);
 const mmss = sg => { sg = Math.max(0, Math.round(sg)); return Math.floor(sg / 60) + ':' + String(sg % 60).padStart(2, '0'); };
@@ -77999,7 +78000,7 @@ B.dibujo = b => {
           if (off > 0.3 && au) { const go = () => { if (off < (pkFin ? pkFin - pkIni : au.duration) - 0.2) au.currentTime = pkIni + off; }; if (au.readyState >= 1 && pkFin) go(); else au.addEventListener('loadedmetadata', go, { once: true }); } } } };   // el audio parte dentro del clic: los navegadores y el visor de artifacts solo lo permiten así
     re.onclick = () => { stop(); p.t = 0; tl.value = 0; draw(); };
     tl.oninput = () => { stop(); p.t = +tl.value; draw(); };
-    tt = el('span', 'ttime mut'); tt.setAttribute('aria-label', 'Tiempo'); durT = dur; play.title = 'K: pausa / sigue'; tl.title = 'J / L: ±10 s · ← / →: ±5 s';
+    tt = el('span', 'ttime mut'); tt.setAttribute('aria-label', 'Tiempo'); durT = dur; play.title = 'K o espacio: pausa / sigue'; tl.title = 'J / L: ±10 s · ← / →: ±5 s';
     row.append(play, re, tl, tt); ctl.prepend(row);
     if (b.voz) { const sv = el('select', 'vozsel'); sv.setAttribute('aria-label', 'Voz de la narración');
       sv.innerHTML = (window.__VOCES ? VOCES.filter(x => x[0] === 'catalina') : VOCES).map(([k, n]) => `<option value="${k}">🔊 ${n}</option>`).join('') + '<option value="no">🔇 Sin voz</option>'; sv.value = lee();
