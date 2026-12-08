@@ -77920,7 +77920,7 @@ function Lienzo(b, p, W, H, M, uid) {
 }
 // Atajos tipo YouTube (08/12) para TODOS los reproductores (videos «desde cero», mocion, animaciones): J −10 s, K o espacio pausa/sigue, L +10 s, ← −5 s, → +5 s.
 // Recibe las teclas: el ampliado (⛶); si no, el último que se tocó (si se ve); si no, el visible más cerca del centro de la pantalla.
-// Las flechas solo van al ampliado o al último tocado, para no quitarle a la vista de lección sus flechas de paso (40-vistas.js).
+// Las flechas y el espacio solo van al ampliado o al último tocado (si no, el espacio que baja la página hacía partir un video), para no quitarle a la vista de lección sus flechas de paso (40-vistas.js).
 const DIBS = new Set(); let dibAct = null;
 const dibVisible = c => { if (!c.isConnected || c.closest('[hidden]')) return false; const r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
 const dibElige = flecha => { DIBS.forEach(x => { if (!x.c.isConnected) DIBS.delete(x); });
@@ -77933,8 +77933,10 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.d
   if (seg === undefined && !tog) return;
   const t = e.target; if (t && t.closest && (t.closest('textarea,select,[contenteditable]') || (t.tagName === 'INPUT' && !t.classList.contains('tline')))) return;
   if (k === ' ' && t && t.closest && t.closest('button,a,summary')) return;   // espacio sobre un botón: que haga su clic normal (si no, pausaría dos veces)
-  const x = dibElige(k.startsWith('Arrow')); if (!x) return;
+  const x = dibElige(k.startsWith('Arrow') || k === ' '); if (!x) return;   // flechas y espacio ya hacen algo en la página (pasar de paso, bajar): solo van a un video tocado o ampliado
   e.preventDefault(); e.stopImmediatePropagation(); if (tog) x.toggle(); else x.salta(seg); }, true);
+// Al cambiar de página (08/12): calla los videos que quedaron fuera; antes seguían andando y hablaban al pasar de fase («audio de la nada»).
+addEventListener('hashchange', () => setTimeout(() => DIBS.forEach(x => { if (!x.c.isConnected) { x.para(); DIBS.delete(x); } }), 0));
 const mmss = sg => { sg = Math.max(0, Math.round(sg)); return Math.floor(sg / 60) + ':' + String(sg % 60).padStart(2, '0'); };
 B.dibujo = b => {
   const W = 560, H = Math.round(560 * (b.proporcion || 0.6)), M = b.margen ?? 30, uid = Math.random().toString(36).slice(2, 8);
@@ -77978,7 +77980,7 @@ B.dibujo = b => {
     const stop = () => { if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; calla(); fk = -1; pausado = false; esperado = -1; };
     // Pausa (botón ❚❚): congela la animación y deja el audio donde iba, para seguir desde ahí. stop() en cambio reinicia la fase (↺, barra, fases, cambio de voz).
     const pausa = () => { if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; if (au && hablando && !au.ended) { au.pause(); pausado = true; } hablando = false; };
-    const tick = now => { let t = base + (now - t0) / dur;
+    const tick = now => { if (!c.isConnected) { stop(); return; } let t = base + (now - t0) / dur;
       if (b.voz) { if (t >= 1 && hablando) { t = 1 - 1e-4; base = t; t0 = now; }
         // Reloj de voz (videos «desde cero»): mientras habla, el dibujo avanza con el audio (inicio de la fase + segundos escuchados), así no se adelanta ni se congela.
         if (hablando && pkFin && au && au.currentTime >= pkFin - 0.02) { au.pause(); hablando = false; }   // fin de la fase dentro del paquete
@@ -77991,7 +77993,8 @@ B.dibujo = b => {
           else { fk = k; habla(k); } } }
       if (t >= 1) { if (a.repetir) { base = 0; t0 = now; t = 0; } else { t = 1; } }
       p.t = t; tl.value = t; draw(); if (t < 1 || a.repetir) raf = requestAnimationFrame(tick); else stop(); };
-    play.onclick = () => { if (raf) { pausa(); return; } base = p.t >= 1 ? 0 : p.t; t0 = performance.now(); play.textContent = '❚❚ Pausa'; raf = requestAnimationFrame(tick);
+    play.onclick = () => { if (raf) { pausa(); return; } DIBS.forEach(x => { if (x !== yo) x.calla(); });   // un solo video a la vez: los otros se pausan
+      base = p.t >= 1 ? 0 : p.t; t0 = performance.now(); play.textContent = '❚❚ Pausa'; raf = requestAnimationFrame(tick);
       if (b.voz) { const k = faseDe(base);
         if (k === fk && fk >= 0 && au && au.src) { if (pausado) { pausado = false; hablando = true; aplicaVol(); const pr = au.play(); if (pr) pr.catch(() => { hablando = false; }); } }   // misma fase: sigue donde iba (o, si ya terminó de hablar, no la repite)
         else { pausado = false; fk = k; habla(k);
@@ -78016,7 +78019,7 @@ B.dibujo = b => {
       const an = btn('‹ fase', 'btn fbtn'), sg = btn('fase ›', 'btn fbtn'); an.setAttribute('aria-label', 'Fase anterior'); sg.setAttribute('aria-label', 'Fase siguiente'); an.onclick = () => ir(-1); sg.onclick = () => ir(1); row.append(an, sg); }
     // salto de ±seg segundos (teclas J/L y flechas): mismo camino que «fase ›», así la voz parte desde el segundo correcto
     const salta = seg => { const iba = !!raf; stop(); p.t = Math.max(0, Math.min(1, p.t + seg * 1000 / dur)); if (p.t >= 1) p.t = 1; tl.value = p.t; draw(); if (iba && p.t < 1) play.click(); };
-    const yo = { c, toggle: () => play.click(), salta }; DIBS.add(yo); const marca = () => { dibAct = yo; };
+    const yo = { c, toggle: () => play.click(), salta, calla: () => { if (raf) pausa(); }, para: () => stop() }; DIBS.add(yo); const marca = () => { dibAct = yo; };
     c.addEventListener('pointerdown', marca); c.addEventListener('focusin', marca);
     if (a.auto && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => play.click(), 300);
   }
