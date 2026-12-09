@@ -77589,6 +77589,24 @@ T(0.6,2.4,'a) I = ?   α = ?','tinta',22,'start',ap(2)); T(0.6,1.2,'b) a los 3 s
       n: 'Revisemos. ‹1›a: I es dos por cero coma tres al cuadrado: cero coma uno ocho kilogramo por metro cuadrado. El torque es cero coma tres por seis, uno coma ocho newton metro. Alfa: uno coma ocho dividido por cero coma uno ocho, diez radianes por segundo al cuadrado. ‹2›b: omega es diez por tres, treinta radianes por segundo. Theta es un medio por diez por tres al cuadrado, cuarenta y cinco radianes: dividido por seis coma veintiocho, unas siete coma dos vueltas.',
       c: `FR(-7.4,2.7,[['I = 2 · 0,3² = 0,18 kg·m²','masa',ap(1)]],22); FR(-7.4,1.8,[['τ = 0,3 · 6 = 1,8 N·m','giro',ap(1)]],22); FR(-7.4,0.9,[['α = 1,8 / 0,18 = 10 rad/s²','ang',ap(1)]],22);
 FR(-7.4,-0.4,[['ω = 10 · 3 = 30 rad/s','giro',ap(2)]],22); FR(-7.4,-1.3,[['θ = ½ · 10 · 3² = 45 rad ≈ 7,2 vueltas','ang',ap(2)]],22);` },
+    { r: 'Las 5 trampas de la pregunta 1',
+      n: 'Las cinco trampas que más puntos cuestan en la pregunta uno. ‹1›Uno, aro y disco: ‹6›el aro es M R cuadrado y el disco, la mitad. ‹2›Dos, las revoluciones por minuto: ‹7›mil ochocientas, por dos pi sobre sesenta, son ciento ochenta y ocho coma cinco radianes por segundo. ‹3›Tres, el brazo: ‹8›es el radio del piñón, cero coma cero cinco metros, no el de la rueda. ‹4›Cuatro, el roce: ‹9›si viene en newton metro ya es torque, y se resta tal cual. ‹5›Cinco, el medio: ‹10›theta es un medio de alfa t cuadrado, y las vueltas son theta sobre dos pi.',
+      c: `const Y=[2.95,1.5,0.05,-1.4,-2.85];
+const M=[['✗ aro con ½·M·R² → I = 0,09 (M = 2 kg, R = 0,3 m)','✓ aro: M·R² = 0,18 kg·m²   (disco: ½·M·R²)'],
+['✗ ω_0 = 1800 (sigue en rpm)','✓ 1800 · 2π / 60 = 188,5 rad/s, antes de todo'],
+['✗ brazo = 0,35 m (el radio de la rueda)','✓ brazo = radio del piñón: τ = F · 0,05 m'],
+['✗ roce 0,9 N·m · R, o sumado','✓ N·m ya es torque: Στ = τ_motor − 0,9 N·m'],
+['✗ θ = α·t²  ·  120 rad = 120 vueltas','✓ θ = ½·α·t²  ·  120 rad / 2π = 19,1 vueltas']];
+const IC=[(y,o)=>{ d.circulo(-7.35,y,0.3,{color:'obj',grosor:5,opacidad:o}); d.circulo(-6.65,y,0.3,{color:'obj',grosor:2,relleno:true,transparencia:0.35,opacidad:o}); },
+(y,o)=>RUEDA(-7.0,y,0.45,-s*6,false,o),
+(y,o)=>{ d.circulo(-7.0,y,0.5,{color:'obj',grosor:2,opacidad:o}); d.circulo(-7.0,y,0.16,{color:'dist',grosor:3,relleno:true,transparencia:0.3,opacidad:o}); d.punto(-7.0,y,{color:'tinta',radio:4}); },
+(y,o)=>{ GIRO(-7.0,y,0.38,200,-40,'alerta',o); d.punto(-7.0,y,{color:'tinta',radio:5}); },
+(y,o)=>T(-7.0,y,'½','ang',34,'middle',o)];
+for(let i=0;i<5;i++){ const o=ap(i+1); if(o<=0) continue; const y=Y[i],st=tr(i+6,0.5),ok=ap(i+6,0.5);
+  d.rect(-7.8,y-0.65,15.6,1.3,{color:'gris',grosor:1.5,opacidad:o}); if(ok>0) d.rect(-7.8,y-0.65,15.6,1.3,{color:'ok',grosor:2.5,opacidad:ok});
+  IC[i](y,o); T(-6.1,y+0.3,M[i][0],'alerta',17,'start',o);
+  if(st>0) d.segmento(-6.1,y+0.3,-6.1+ANCHO(M[i][0],17)*st,y+0.3,{color:'alerta',grosor:2.5,opacidad:o});
+  T(-6.1,y-0.3,M[i][1],'ok',17,'start',ok); }` },
     { r: 'Resumen',
       n: 'Resumen. ‹1›El momento de inercia mide cuánto cuesta hacer girar algo; se saca de la tabla. ‹2›Suma de torques igual a I por alfa, con el torque neto y sus signos. ‹3›Con alfa constante: omega igual a alfa por t, theta igual a un medio de alfa t al cuadrado, y v igual a R por omega. ‹4›Para comprobar: el trabajo neto, torque neto por theta, es igual al cambio de energía de giro. Si parte del reposo, es igual a un medio de I por omega al cuadrado.',
       c: `T(-7.4,2.6,'1. I = cuánto cuesta girar (de la tabla)','masa',22,'start',ap(1)); FR(-7.4,1.4,[['2. ','tinta',ap(2)],['Στ','giro',ap(2)],[' = ','tinta',ap(2)],['I','masa',ap(2)],[' · ','tinta',ap(2)],['α','ang',ap(2)],['  (neto, con signos)','gris',ap(2)]],22);
