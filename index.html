@@ -392,15 +392,16 @@ h2.mapa{margin:6px 0 12px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a,button,summary{-webkit-tap-highlight-color:transparent}
 @media (max-width:400px){.bar{gap:6px;padding:8px 10px}.bar .btn{padding-left:8px;padding-right:8px}#tema{min-width:36px}.bar .chip{padding:4px 9px;max-width:42vw;overflow:hidden;text-overflow:ellipsis}}
-/* dibujo en grande (botón ⛶ Ampliar): dibujo a la izquierda con todo el alto; título, explicación y controles a la derecha. En un celular vertical se gira 90°. */
+/* dibujo en grande (botón ⛶ Ampliar), como un video de YouTube: título arriba, el dibujo ocupa todo el espacio del medio y los controles quedan abajo. En un celular vertical se gira 90°. */
 .maxb{margin-left:auto;white-space:nowrap}
 html.conmax{overflow:hidden}
-.plot.max{position:fixed;inset:0;z-index:2000;background:var(--card);margin:0;padding:10px 12px;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(150px,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:12px;row-gap:6px;--mh:100vh;--mw:100vw}
-.plot.max .simview{grid-column:1;grid-row:1 / 4;align-self:center}
-.plot.max svg{width:auto;height:min(calc(var(--mh) - 20px),calc((var(--mw) - 190px) * var(--rz)))}
-.plot.max .bt{grid-column:2;grid-row:1;margin:0;font-size:15px}
-.plot.max .lect{grid-column:2;grid-row:2;margin:0;overflow:auto;font-size:13px;align-self:start;max-height:100%}
-.plot.max .simctl{grid-column:2;grid-row:3;min-width:0}
+.plot.max{position:fixed;inset:0;z-index:2000;background:var(--card);margin:0;padding:8px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;--mh:100vh;--mw:100vw}
+.plot.max .bt{flex:none;margin:0;font-size:15px}
+.plot.max .simview{flex:1 1 auto;min-height:0;padding:4px}
+.plot.max svg{width:100%;height:100%;aspect-ratio:auto!important}
+.plot.max .simctl{flex:none;min-width:0}
+.plot.max .lect{flex:none;margin:0;max-height:4.6em;overflow:auto;font-size:13px}
+.plot.max .lectd{display:none}
 @media (orientation:portrait) and (max-width:700px){ .plot.max{inset:auto;top:0;left:100vw;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg);--mh:100vw;--mw:100vh} }
 
 /* narración de las animaciones: menú de voz */
