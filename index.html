@@ -3868,6 +3868,121 @@ else if(PZ[k]>0&&s>A+0.3) PIL(7.8,-3.75,'🤔 Piensa… '+Math.max(0,Math.ceil(A
   APUNTE._cero = { Z };
 })();
 
+// herramientas/notas.js → proyectos/semestre/contenido/10-notas.js (fuentes.json)
+// Calculadora de notas (11/12): ruta #notas. Un ramo por pestaña; todo se puede editar (evaluaciones, porcentajes, reglas del examen)
+// y se guarda en el navegador (clave ap:notas). Los valores de partida salen de las presentaciones oficiales de Álgebra y Cálculo
+// (pruebas/semestre/a_pres.txt y c_pres.txt): N1 25 %, N2 25 %, N3 25 %, N4 25 %; NP = 70 % teoría + 30 % laboratorio;
+// eximición con NP ≥ 5,0; examen con NP entre 3,0 y 4,9; NF = 70 % NP + 30 % examen; aprueba con 4,0; la PAR reemplaza la más baja de N1–N3.
+// Mecánica: no está su programa; se parte del mismo esquema (avisado en pantalla). Inglés 2: solo es seguro que la N3 vale 40 %.
+(function () {
+  const REGLAS = () => ({ lab: 30, exime: 5.0, minEx: 3.0, pNP: 70, aprueba: 4.0, redondeo: false });
+  const BASE = (nombre, aviso, labs) => ({ nombre, aviso, ev: [['Prueba 1 (N1)', 25, '', 1], ['Prueba 2 (N2)', 25, '', 1], ['Prueba 3 (N3)', 25, '', 1], ['Otras actividades (N4)', 25, '', 0]].map(([n, p, v, par]) => ({ n, p, v, par })),
+    labs: Array.from({ length: labs }, (_, i) => ({ n: labs > 1 ? 'Lab ' + (i + 1) : 'Laboratorio', v: '' })), par: { usa: false, v: '', cual: 'baja' }, r: REGLAS() });
+  const INICIAL = () => ({ act: 0, ramos: [
+    BASE('Álgebra', 'Porcentajes del programa oficial de Álgebra.', 1),
+    BASE('Cálculo', 'Porcentajes del programa oficial de Cálculo.', 1),
+    BASE('Mecánica', '⚠️ No tengo el programa de Mecánica: parte con el mismo esquema que Álgebra y Cálculo. Revisa los porcentajes con tu programa.', 5),
+    Object.assign(BASE('Inglés 2', '⚠️ Solo es seguro que la N3 vale 40 % (lo dice la prueba). Corrige el resto con tu programa.', 0),
+      { ev: [{ n: 'N1', p: 30, v: '', par: 1 }, { n: 'N2', p: 30, v: '', par: 1 }, { n: 'N3 (integrativa)', p: 40, v: '', par: 1 }], r: Object.assign(REGLAS(), { lab: 0 }) }) ] });
+  const lee = () => { try { const x = JSON.parse(LS.get('ap:notas') || 'null'); if (x && Array.isArray(x.ramos) && x.ramos.length) return x; } catch (e) { } return INICIAL(); };
+  const num = s => { if (s === '' || s == null) return null; const x = parseFloat(String(s).replace(',', '.')); return isFinite(x) ? x : null; };
+  const f1 = x => x == null || !isFinite(x) ? '—' : x.toFixed(1).replace('.', ','), f2 = x => x == null || !isFinite(x) ? '—' : x.toFixed(2).replace('.', ',');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nota = x => x != null && x >= 1 && x <= 7;
+
+  // ── el cálculo (sin pantalla: se puede probar aparte) ──
+  function calcula(R) {
+    const r = R.r, L = (num(r.lab) || 0) / 100, T = 1 - L, pNP = (num(r.pNP) || 0) / 100, pEx = 1 - pNP;
+    const ev = R.ev.map(e => ({ ...e, p: num(e.p) || 0, x: nota(num(e.v)) ? num(e.v) : null }));
+    const sumaP = ev.reduce((s, e) => s + e.p, 0);
+    // PAR: reemplaza la más baja de las marcadas (o la elegida) si la nota de la PAR es mayor
+    let parInfo = null; const parV = num(R.par.v);
+    if (R.par.usa && nota(parV)) { const cand = ev.map((e, i) => ({ e, i })).filter(({ e }) => e.par && e.x != null);
+      const obj = R.par.cual === 'baja' ? cand.sort((a, b) => a.e.x - b.e.x)[0] : cand.find(c => String(c.i) === String(R.par.cual));
+      if (obj) { parInfo = { i: obj.i, antes: obj.e.x, usa: parV > obj.e.x }; if (parV > obj.e.x) ev[obj.i].x = parV; } }
+    const hechas = ev.filter(e => e.x != null), pH = hechas.reduce((s, e) => s + e.p, 0), pP = sumaP - pH;
+    const acum = hechas.reduce((s, e) => s + e.p * e.x, 0);
+    const labs = R.labs.map(l => num(l.v)).filter(nota), lab = labs.length ? labs.reduce((a, b) => a + b, 0) / labs.length : null;
+    const conLab = L > 0;
+    const prom = sumaP > 0 && pP === 0 ? acum / sumaP : null, promParcial = pH > 0 ? acum / pH : null;
+    let np = prom != null && (!conLab || lab != null) ? T * prom + L * (conLab ? lab : 0) : null;
+    if (np != null && r.redondeo) np = Math.round(np * 10 + 1e-9) / 10;
+    // nota que falta en lo pendiente (mismo promedio en todo lo que falta) para llegar a una NP meta
+    const falta = meta => { if (pP <= 0 || sumaP <= 0 || (conLab && lab == null) || T <= 0) return null; const mp = (meta - L * (conLab ? lab : 0)) / T; return (mp * sumaP - acum) / pP; };
+    const exNec = np == null || pEx <= 0 ? null : ((num(r.aprueba) || 4) - pNP * np) / pEx;
+    const estado = np == null ? null : np >= (num(r.exime) || 5) ? 'exime' : np < (num(r.minEx) || 3) ? 'reprueba' : 'examen';
+    return { ev, sumaP, pH, pP, lab, labs, conLab, prom, promParcial, np, falta, exNec, estado, parInfo, pNP, pEx };
+  }
+  APUNTE._notasCalcula = calcula;   // para pruebas
+
+  function vNotas() {
+    document.title = 'Calcular nota · ' + APUNTE.titulo;
+    let S = lee(); const guarda = () => LS.set('ap:notas', JSON.stringify(S));
+    const v = el('section', 'view notas', `<h1 class="sec">🧮 Calcular nota</h1><p class="pintro">Escribe tus notas (de 1,0 a 7,0) y la app calcula tu promedio, tu nota de presentación y cuánto necesitas en el examen. Todo se puede editar: nombres, porcentajes y reglas. Se guarda solo en este navegador.</p>`);
+    const tabs = el('div', 'ntabs'), cuerpo = el('div', ''); v.append(tabs, cuerpo);
+    const inp = (val, on, w, ph) => { const i = el('input', 'ninp'); i.value = val; i.inputMode = 'decimal'; if (w) i.style.width = w; if (ph) i.placeholder = ph; i.oninput = () => { on(i.value); guarda(); resultado(); }; return i; };
+    let resultado = () => { };
+    const pintaTabs = () => { tabs.innerHTML = ''; S.ramos.forEach((R, i) => { const b = btn(esc(R.nombre), 'btn sm' + (i === S.act ? ' pri' : '')); b.onclick = () => { S.act = i; guarda(); pinta(); }; tabs.appendChild(b); });
+      const mas = btn('+ Ramo', 'btn sm'); mas.onclick = () => { S.ramos.push(BASE('Ramo nuevo', 'Ramo agregado por ti: ajusta las evaluaciones y los porcentajes.', 1)); S.act = S.ramos.length - 1; guarda(); pinta(); }; tabs.appendChild(mas); };
+    const pinta = () => { pintaTabs(); cuerpo.innerHTML = ''; const R = S.ramos[S.act];
+      if (R.aviso) cuerpo.appendChild(el('p', 'note', esc(R.aviso)));
+      // nombre del ramo
+      const cn = el('div', 'card'); const fila0 = el('div', 'nfila'); fila0.append(el('span', 'nlab', 'Ramo'), inp(R.nombre, x => { R.nombre = x; pintaTabs(); }, '12em'));
+      const borra = btn('Quitar ramo', 'btn sm'); borra.onclick = () => { if (S.ramos.length < 2 || !confirm('¿Quitar «' + R.nombre + '» y sus notas?')) return; S.ramos.splice(S.act, 1); S.act = 0; guarda(); pinta(); }; fila0.appendChild(borra); cn.appendChild(fila0); cuerpo.appendChild(cn);
+      // teoría
+      const ct = el('div', 'card', '<h2 class="fh">Teoría</h2><p class="note">El % es el peso dentro del promedio de teoría (deben sumar 100). Deja la nota vacía si todavía no la tienes. «PAR» marca las que la PAR puede reemplazar.</p>');
+      const tb = el('div', 'ntab'); tb.appendChild(el('div', 'nfila nhead', '<span>Evaluación</span><span>%</span><span>Nota</span><span>PAR</span><span></span>'));
+      R.ev.forEach((e, i) => { const f = el('div', 'nfila'); const ck = el('input'); ck.type = 'checkbox'; ck.checked = !!e.par; ck.onchange = () => { e.par = ck.checked ? 1 : 0; guarda(); resultado(); };
+        const x = btn('✕', 'btn sm'); x.title = 'Quitar'; x.onclick = () => { R.ev.splice(i, 1); guarda(); pinta(); };
+        f.append(inp(e.n, y => e.n = y, '100%'), inp(e.p, y => e.p = y, '4em'), inp(e.v, y => e.v = y, '4.5em', '—'), ck, x); tb.appendChild(f); });
+      ct.appendChild(tb); const ad = btn('+ Evaluación', 'btn sm'); ad.onclick = () => { R.ev.push({ n: 'Evaluación ' + (R.ev.length + 1), p: 0, v: '', par: 0 }); guarda(); pinta(); }; ct.appendChild(ad); cuerpo.appendChild(ct);
+      // PAR
+      const cp = el('div', 'card', '<h2 class="fh">PAR (prueba de reemplazo)</h2>'); const fp = el('div', 'nfila'); const cku = el('input'); cku.type = 'checkbox'; cku.checked = R.par.usa; cku.onchange = () => { R.par.usa = cku.checked; guarda(); resultado(); };
+      const lb = el('label', 'nlab'); lb.append(cku, document.createTextNode(' La rindo · nota:')); const sel = el('select', 'ninp');
+      sel.innerHTML = '<option value="baja">reemplaza la más baja</option>' + R.ev.map((e, i) => e.par ? `<option value="${i}">reemplaza ${esc(e.n)}</option>` : '').join(''); sel.value = R.par.cual; if (sel.value !== String(R.par.cual)) sel.value = 'baja';
+      sel.onchange = () => { R.par.cual = sel.value; guarda(); resultado(); };
+      fp.append(lb, inp(R.par.v, y => R.par.v = y, '4.5em', '—'), sel); cp.append(fp, el('p', 'note', 'En Álgebra y Cálculo la PAR reemplaza la nota más baja entre N1, N2 y N3, y es para quien faltó con justificativo. Si la PAR sale más baja, no se usa.')); cuerpo.appendChild(cp);
+      // laboratorio
+      const cl = el('div', 'card', '<h2 class="fh">Laboratorio</h2><p class="note">Se promedian las notas que escribas. Si el ramo no tiene laboratorio, pon su % en 0 en «Reglas».</p>');
+      const tl = el('div', 'nlabs'); R.labs.forEach((l, i) => { const f = el('div', 'nfila'); const x = btn('✕', 'btn sm'); x.onclick = () => { R.labs.splice(i, 1); guarda(); pinta(); }; f.append(inp(l.n, y => l.n = y, '8em'), inp(l.v, y => l.v = y, '4.5em', '—'), x); tl.appendChild(f); });
+      const al = btn('+ Nota de lab', 'btn sm'); al.onclick = () => { R.labs.push({ n: 'Lab ' + (R.labs.length + 1), v: '' }); guarda(); pinta(); }; cl.append(tl, al); cuerpo.appendChild(cl);
+      // reglas
+      const cr = el('details', 'card'); cr.innerHTML = '<summary><b>Reglas del ramo</b> (porcentajes del laboratorio y del examen, eximición)</summary>';
+      const rr = [['lab', '% del laboratorio en la nota de presentación (la teoría es el resto)'], ['exime', 'Te eximes con NP desde'], ['minEx', 'Derecho a examen con NP desde'], ['pNP', '% de la NP en la nota final (el examen es el resto)'], ['aprueba', 'Apruebas con nota final desde']];
+      rr.forEach(([k, t]) => { const f = el('div', 'nfila'); f.append(el('span', 'nlab', t), inp(R.r[k], y => R.r[k] = y, '4.5em')); cr.appendChild(f); });
+      const fr = el('label', 'nfila'); const ckr = el('input'); ckr.type = 'checkbox'; ckr.checked = !!R.r.redondeo; ckr.onchange = () => { R.r.redondeo = ckr.checked; guarda(); resultado(); }; fr.append(ckr, document.createTextNode(' La NP se redondea a un decimal')); cr.appendChild(fr);
+      const rst = btn('Volver a los valores de partida de este ramo', 'btn sm'); rst.onclick = () => { if (!confirm('¿Borrar las notas y porcentajes de «' + R.nombre + '»?')) return; const ini = INICIAL().ramos.find(x => x.nombre === R.nombre) || BASE(R.nombre, R.aviso, 1); S.ramos[S.act] = ini; guarda(); pinta(); }; cr.appendChild(rst);
+      cuerpo.appendChild(cr);
+      const res = el('div', 'card nres'); cuerpo.appendChild(res);
+      resultado = () => { const c = calcula(R), r = R.r, h = [];
+        if (Math.abs(c.sumaP - 100) > 0.01) h.push(`<p class="nalerta">⚠️ Los % de teoría suman ${f1(c.sumaP)}, no 100. Revísalos.</p>`);
+        if (c.parInfo) h.push(`<p class="note">PAR: ${c.parInfo.usa ? `reemplaza el ${f1(c.parInfo.antes)} de «${esc(R.ev[c.parInfo.i].n)}».` : `sale más baja que tu ${f1(c.parInfo.antes)}: no se usa.`}</p>`);
+        h.push(`<p>Promedio de teoría: <b>${c.prom != null ? f2(c.prom) : c.promParcial != null ? 'llevas ' + f2(c.promParcial) + ' (falta ' + f1(c.pP) + ' %)' : '—'}</b></p>`);
+        if (c.conLab) h.push(`<p>Promedio de laboratorio: <b>${c.lab != null ? f2(c.lab) + ' (' + c.labs.length + ' nota' + (c.labs.length === 1 ? '' : 's') + ')' : '—'}</b></p>`);
+        if (c.np != null) { h.push(`<p class="nbig">Nota de presentación: <b>${f2(c.np)}</b></p>`);
+          if (c.estado === 'exime') h.push(`<p class="nok">✓ Te eximes: tu nota final es ${f1(c.np)}.</p>`);
+          else if (c.estado === 'reprueba') h.push(`<p class="nalerta">✗ Con menos de ${f1(num(r.minEx))} no tienes derecho a examen.</p>`);
+          else { const e = c.exNec; h.push(`<p>Vas a examen. Para aprobar con ${f1(num(r.aprueba))} necesitas en el examen: <b class="nbig">${e > 7 ? 'más de 7,0 (no alcanza)' : e <= 1 ? '1,0 (cualquier nota)' : f1(Math.ceil(e * 10 - 1e-9) / 10)}</b></p>`);
+            h.push(`<p class="note">Nota final = ${f1(c.pNP * 100)} % × ${f2(c.np)} + ${f1(c.pEx * 100)} % × examen.</p>`);
+            const tab = [3, 4, 4.5, 5, 5.5, 6, 7].map(x => `<tr><td>${f1(x)}</td><td>${f2(c.pNP * c.np + c.pEx * x)}</td></tr>`).join('');
+            h.push(`<table class="ntabla"><tr><th>Examen</th><th>Nota final</th></tr>${tab}</table>`); } }
+        else if (c.pP > 0 && (!c.conLab || c.lab != null)) { const ex = c.falta(num(r.exime)), mn = c.falta(num(r.minEx)), dice = x => x == null ? '—' : x > 7 ? 'más de 7,0 (no alcanza)' : x <= 1 ? '1,0 (ya lo tienes)' : f1(Math.ceil(x * 10 - 1e-9) / 10);
+          h.push(`<p>Te falta ${f1(c.pP)} % de la teoría. Promedio que necesitas en lo que falta:</p><ul><li>Para eximirte (NP ${f1(num(r.exime))}): <b>${dice(ex)}</b></li><li>Para tener derecho a examen (NP ${f1(num(r.minEx))}): <b>${dice(mn)}</b></li></ul>`); }
+        else h.push('<p class="note">Escribe tus notas para ver el resultado' + (c.conLab && c.lab == null ? ' (falta al menos una nota de laboratorio)' : '') + '.</p>');
+        res.innerHTML = '<h2 class="fh">Resultado</h2>' + h.join(''); };
+      resultado(); };
+    pinta();
+    const css = el('style', '', `.notas .ntabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.notas .nfila{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.notas .ntab .nfila{display:grid;grid-template-columns:1fr 4.5em 5em 2.5em 2.5em;flex-wrap:nowrap}.notas .nhead{font-size:.85em;opacity:.7}
+.notas .ninp{padding:6px 8px;border:1px solid var(--muted,#999);border-radius:8px;background:transparent;color:inherit;font:inherit;min-width:0;box-sizing:border-box}
+.notas .nlab{flex:1 1 12em}.notas .nbig{font-size:1.2em}.notas .nok{color:#16a34a;font-weight:600}.notas .nalerta{color:#dc2626;font-weight:600}
+.notas .ntabla{border-collapse:collapse;margin-top:6px}.notas .ntabla td,.notas .ntabla th{border:1px solid var(--muted,#999);padding:4px 12px;text-align:center}`);
+    v.appendChild(css); return v;
+  }
+  APUNTE.vistas = Object.assign(APUNTE.vistas || {}, { notas: vNotas });
+  APUNTE.enlacesInicio = (APUNTE.enlacesInicio || []).concat([{ href: '#notas', icono: '🧮', nombre: 'Calcular nota', descripcion: 'Promedio, nota de presentación y cuánto necesitas en el examen. Porcentajes editables.' }]);
+})();
+
 </script>
 <script type="text/plain" id="mat-algebra" class="materia-diferida">
 (function () { // ── materia "algebra" (carpeta algebra/): lo de aquí no se comparte con otras materias
@@ -78691,6 +78806,309 @@ T(-7.4,0.2,'3. eje donde hay más incógnitas','tinta',22,'start',ap(3)); T(-7.4
   if (prep) prep.bloques[0].html = prep.bloques[0].html.replace('</ul>', '<li><a href="#p/fis3-cero">🟢 Desde cero: torque, rotación (P1) y estática (P2), explicados para empezar sin saber nada (videos con voz)</a></li></ul>');
 })();
 
+// Mecánica · ⭐ PAR (Prueba Acumulativa de Reemplazo) · lunes 14-12-2026, 09:45–11:05 · creado el 13/12.
+// Apartado propio en «Elige la unidad», armado con el formato real de la universidad (tabla de especificaciones de la PAR,
+// PP3 2026-02 y su solución modelo): 2 preguntas de 20 pts, a) 8 = D1+D2 · b) 8 = D3+D4 · c) 4 = D5 («un compañero afirma…»).
+// La tabla manda: P1 = pista con tramo con roce → proyectil (U1 + U2); P2 = rotación en torno a un eje fijo (U3).
+// NO entra: estática, rodadura, momentum angular, colisiones, Hooke, potencia, MCU, movimiento relativo.
+// Constantes de 2026-02: g = 9,8 m/s², sen 37° = 0,6, cos 37° = 0,8. Todos los números se verificaron con un script (par_num.py, par_num2.py).
+// El build copia este archivo a mecanica/contenido/75-par.js (fuentes.json).
+(() => {
+  if (APUNTE.unidades.some(u => u.id === 'fis-par')) return;
+
+  // ---------- figuras ----------
+  const PAT = id => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#b45309" stroke-width="1.5"/></pattern></defs>`;
+  const FIG_A = `<svg viewBox="0 0 520 190" style="max-width:520px;width:100%" role="img" aria-label="Rampa sin roce, tramo rugoso y mesa">${PAT('pa1')}<path d="M20 20 Q40 130 140 130 L380 130" fill="none" stroke="currentColor" stroke-width="3"/><rect x="200" y="130" width="120" height="8" fill="url(#pa1)"/><line x1="380" y1="130" x2="380" y2="180" stroke="currentColor" stroke-width="3"/><line x1="380" y1="180" x2="510" y2="180" stroke="currentColor" stroke-width="2"/><rect x="14" y="8" width="16" height="14" fill="#2563eb"/><text x="36" y="20" font-size="13" fill="currentColor">A (reposo)</text><line x1="8" y1="20" x2="8" y2="130" stroke="#888" stroke-dasharray="4"/><text x="55" y="80" font-size="13" fill="currentColor">H = 5,00 m</text><text x="215" y="155" font-size="13" fill="currentColor">rugoso, d = 4,00 m</text><text x="386" y="160" font-size="13" fill="currentColor">h = 4,90 m</text><text x="150" y="122" font-size="12" fill="currentColor">B</text><text x="318" y="122" font-size="12" fill="currentColor">C</text><text x="372" y="122" font-size="12" fill="currentColor">D</text><path d="M380 130 Q440 135 470 180" fill="none" stroke="#2563eb" stroke-dasharray="5"/></svg>`;
+  const FIG_B = `<svg viewBox="0 0 540 200" style="max-width:540px;width:100%" role="img" aria-label="Pista, tramo rugoso y rampa de salto a 37 grados">${PAT('pb1')}<path d="M20 20 Q40 160 140 160 L300 160 L330 160 L380 125" fill="none" stroke="currentColor" stroke-width="3"/><rect x="150" y="160" width="110" height="8" fill="url(#pb1)"/><line x1="380" y1="125" x2="380" y2="160" stroke="currentColor" stroke-width="2"/><line x1="380" y1="160" x2="535" y2="160" stroke="currentColor" stroke-width="2"/><rect x="14" y="8" width="16" height="14" fill="#2563eb"/><text x="36" y="20" font-size="13" fill="currentColor">A (reposo)</text><line x1="8" y1="20" x2="8" y2="160" stroke="#888" stroke-dasharray="4"/><text x="60" y="95" font-size="13" fill="currentColor">H = 7,80 m</text><text x="150" y="185" font-size="13" fill="currentColor">rugoso, d = 4,00 m</text><text x="386" y="150" font-size="12" fill="currentColor">h = 1,80 m</text><text x="335" y="118" font-size="12" fill="currentColor">E (37°)</text><path d="M380 125 Q430 60 520 160" fill="none" stroke="#2563eb" stroke-dasharray="5"/></svg>`;
+  const FIG_C = `<svg viewBox="0 0 520 180" style="max-width:520px;width:100%" role="img" aria-label="Rampa, tramo rugoso y mesa; el bloque cae a 7,67 m">${PAT('pc1')}<path d="M30 30 Q50 120 140 120 L360 120" fill="none" stroke="currentColor" stroke-width="3"/><rect x="170" y="120" width="160" height="8" fill="url(#pc1)"/><line x1="360" y1="120" x2="360" y2="170" stroke="currentColor" stroke-width="3"/><line x1="360" y1="170" x2="510" y2="170" stroke="currentColor" stroke-width="2"/><rect x="24" y="18" width="16" height="14" fill="#2563eb"/><line x1="16" y1="30" x2="16" y2="120" stroke="#888" stroke-dasharray="4"/><text x="65" y="80" font-size="13" fill="currentColor">H = 5,00 m</text><text x="185" y="145" font-size="13" fill="currentColor">rugoso, d = 5,00 m, μk = ?</text><text x="366" y="150" font-size="13" fill="currentColor">h = 4,90 m</text><path d="M360 120 Q440 125 480 170" fill="none" stroke="#2563eb" stroke-dasharray="5"/><text x="420" y="164" font-size="12" fill="currentColor">7,67 m</text><circle cx="480" cy="170" r="4" fill="#dc2626"/></svg>`;
+  const FIG_DISCO = `<svg viewBox="0 0 360 150" style="max-width:360px;width:100%" role="img" aria-label="Disco con cuerda tirada con 10 N"><circle cx="120" cy="70" r="55" fill="#dbeafe" stroke="currentColor" stroke-width="2"/><circle cx="120" cy="70" r="4" fill="currentColor"/><line x1="120" y1="70" x2="175" y2="70" stroke="#888"/><text x="135" y="64" font-size="12" fill="currentColor">R</text><line x1="120" y1="15" x2="320" y2="15" stroke="currentColor" stroke-width="2"/><polygon points="320,15 306,9 306,21" fill="#dc2626"/><text x="270" y="38" font-size="14" fill="#dc2626">F = 10,0 N</text></svg>`;
+  const FIG_VARILLA = `<svg viewBox="0 0 380 140" style="max-width:380px;width:100%" role="img" aria-label="Varilla con eje en un extremo, masa en el otro y fuerza a 37 grados"><circle cx="40" cy="90" r="6" fill="currentColor"/><rect x="40" y="85" width="260" height="10" fill="#fde68a" stroke="currentColor"/><circle cx="300" cy="90" r="9" fill="#7c3aed"/><line x1="300" y1="90" x2="252" y2="26" stroke="#dc2626" stroke-width="3"/><polygon points="252,26 254,41 265,34" fill="#dc2626"/><text x="200" y="20" font-size="14" fill="#dc2626">F = 6,00 N</text><text x="250" y="80" font-size="12" fill="currentColor">37°</text><text x="22" y="118" font-size="12" fill="currentColor">eje fijo</text><text x="150" y="118" font-size="13" fill="currentColor">L = 1,20 m</text><text x="292" y="118" font-size="12" fill="#7c3aed">m = 0,500 kg</text></svg>`;
+  const FIG_POLEA = `<svg viewBox="0 0 300 170" style="max-width:300px;width:100%" role="img" aria-label="Polea maciza con un bloque colgando"><circle cx="120" cy="55" r="45" fill="#dbeafe" stroke="currentColor" stroke-width="2"/><circle cx="120" cy="55" r="4" fill="currentColor"/><line x1="120" y1="55" x2="120" y2="5" stroke="#888" stroke-width="3"/><line x1="165" y1="55" x2="165" y2="120" stroke="currentColor" stroke-width="2"/><rect x="148" y="120" width="34" height="30" fill="#fca5a5" stroke="currentColor"/><text x="190" y="140" font-size="13" fill="currentColor">m = 2,00 kg</text><text x="40" y="115" font-size="13" fill="currentColor">M = 6,00 kg</text></svg>`;
+
+  // ---------- formulario (U1 + U2 + U3; el de U3 es el que traía impreso la PP3) ----------
+  const FORM = `<table class="ptab"><tr><th>Concepto</th><th>Ecuación</th></tr>
+<tr><td colspan="2"><b>Unidad I · Movimiento en el plano</b></td></tr>
+<tr><td>Proyectil (aₓ = 0, a_y = −g)</td><td>x = x₀ + v₀ₓ·t · y = y₀ + v₀y·t − ½·g·t² · v_y = v₀y − g·t · v_y² = v₀y² − 2·g·Δy</td></tr>
+<tr><td>Componentes</td><td>v₀ₓ = v₀·cos θ · v₀y = v₀·sen θ · v = √(vₓ² + v_y²) · tan φ = v_y/vₓ</td></tr>
+<tr><td colspan="2"><b>Unidad II · Trabajo y energía</b></td></tr>
+<tr><td>Trabajo</td><td>W = F·d·cos θ · roce cinético: f_k = μ_k·N · W_roce = −f_k·d</td></tr>
+<tr><td>Energías</td><td>K = ½·m·v² · U = m·g·y · E = K + U</td></tr>
+<tr><td>Teorema trabajo–energía</td><td>W_neto = ΔK · con roce: E_f − E_i = W_roce · energía disipada = |W_roce|</td></tr>
+<tr><td colspan="2"><b>Unidad III · Rotación (formulario de la PP3)</b></td></tr>
+<tr><td>Cinemática rotacional (α constante)</td><td>ω = ω₀ + α·t · θ = ω₀·t + ½·α·t² · ω² = ω₀² + 2·α·θ</td></tr>
+<tr><td>Magnitudes lineales</td><td>s = r·θ · v = r·ω · a_t = r·α · 1 vuelta = 2π rad</td></tr>
+<tr><td>Momento de inercia</td><td>masa puntual m·r² · aro M·R² · disco o cilindro macizo ½·M·R² · varilla por el centro (1/12)·M·L² · por un extremo (1/3)·M·L²</td></tr>
+<tr><td>Cuerpo compuesto y ejes paralelos</td><td>I = Σ Iᵢ · I = I_CM + M·d²</td></tr>
+<tr><td>Torque</td><td>τ = r·F·sen φ = F·b (b: brazo)</td></tr>
+<tr><td>Segunda ley</td><td>Σ F = m·a · Σ τ = I·α</td></tr>
+<tr><td>Energía cinética y trabajo en la rotación</td><td>K = ½·I·ω² · W = τ·θ · W_neto = ΔK</td></tr>
+<tr><td>Constantes</td><td>g = 9,8 m/s² · sen 37° = 0,6 · cos 37° = 0,8</td></tr></table>
+<p class="note">Las filas de U3 son las del formulario impreso en la PP3 (09/12). Las de U1 y U2 son nuestra versión: la tabla dice que la PAR trae «el formulario integrado del curso», así que puede verse un poco distinto.</p>`;
+
+  // ---------- simulacros (rubrica:'ucen' = corrección D1…D5 con los niveles oficiales) ----------
+  const SIM = (titulo, preguntas) => ({ tipo: 'simulacro', titulo, condiciones: 'Individual · sin apuntes · calculadora científica · formulario impreso', minutos: 80, rubrica: 'ucen', formulario: FORM, preguntas });
+  const P8 = (a, b, c) => [['a) ' + a, 8], ['b) ' + b, 8], ['c) ' + c, 4]];
+
+  const SA = SIM('PAR simulada · Forma A', [
+    { titulo: 'El bloque que cae de la mesa',
+      enunciado: `${FIG_A}<p>Un bloque de 2,00 kg parte del reposo en A, a 5,00 m de altura sobre una rampa <b>sin roce</b>. Al llegar abajo (B) recorre un tramo horizontal <b>rugoso</b> BC de 4,00 m (μ<sub>k</sub> = 0,30) y después un tramo liso CD hasta el borde D de una mesa de 4,90 m de altura, por donde sale <b>horizontalmente</b>. Use g = 9,8 m/s².</p><p><b>Tarea:</b> determinar dónde cae el bloque y con qué velocidad toca el suelo.</p>`,
+      partes: P8('Dibuje la situación con el sistema de referencia, el nivel de referencia de la energía potencial y las fuerzas en el tramo rugoso. Plantee el principio de cada etapa, justifíquelo y escriba las ecuaciones antes de reemplazar.',
+        'Calcule la rapidez en B y en C, la energía disipada por el roce, el tiempo de vuelo, a qué distancia del pie de la mesa cae y la velocidad (módulo y dirección) con que toca el suelo.',
+        'Una compañera afirma: «como en el aire no hay roce, el bloque toca el suelo con la misma rapidez con que salió de la mesa». ¿Es correcto? Decida y contraste con un segundo camino.'),
+      pauta: [['D1', 'Datos m = 2,00 kg, H = 5,00 m, μk = 0,30, d = 4,00 m, h = 4,90 m. Nivel U = 0 en la pista BC. Vuelo: origen en D, x hacia adelante, y hacia arriba. En BC: peso mg, normal N = mg y roce f_k contra el movimiento.'],
+        ['D2', 'A→B sin roce: solo trabaja el peso (conservativo) → mgH = ½mv_B². B→C con roce: teorema trabajo–energía, −μk·m·g·d = ½mv_C² − ½mv_B². C→D liso y horizontal: v_D = v_C. Vuelo: x = v_C·t, y = −½gt² (sale horizontal, v₀y = 0).'],
+        ['D3', 'v_B = √(2·9,8·5,00) = 9,90 m/s · W_roce = −(0,30)(2,00)(9,8)(4,00) = −23,5 J → E_dis = 23,5 J · ½(2,00)v_C² = 98,0 − 23,5 = 74,5 J → v_C = 8,63 m/s · 4,90 = 4,9t² → t = 1,00 s · x = 8,63 m · vₓ = 8,63 m/s, v_y = −9,80 m/s → v = 13,1 m/s, 48,6° bajo la horizontal (v⃗ = 8,63 î − 9,80 ĵ m/s).'],
+        ['D4', 'El bloque llega abajo de la rampa a 9,90 m/s (no depende de la masa). El roce le quita 23,5 J, el 24 % de su energía, que queda como calor, y sale de la mesa a 8,63 m/s. Vuela 1,00 s, cae a 8,63 m del pie de la mesa y toca el suelo a 13,1 m/s, inclinado 48,6° hacia abajo.'],
+        ['D5', 'No es correcto. Sin roce se conserva la energía mecánica, no la rapidez: el peso hace trabajo positivo al bajar. Segundo camino: ½mv² = ½mv_C² + mgh = 74,5 + (2,00)(9,8)(4,90) = 170,5 J → v = 13,1 m/s, igual que con el proyectil. En el aire solo se mantiene vₓ.']],
+      respuesta: 'v_B = 9,90 m/s · v_C = 8,63 m/s · E_dis = 23,5 J · t = 1,00 s · x = 8,63 m · v = 13,1 m/s a 48,6° bajo la horizontal · c) no es correcto.' },
+    { titulo: 'La polea con roce en el eje',
+      enunciado: `${FIG_DISCO}<p>Un disco macizo de 4,00 kg y 0,200 m de radio gira en torno a un eje horizontal fijo que pasa por su centro. Se tira de una cuerda enrollada en su borde con una fuerza constante de 10,0 N, tangente al disco. El eje ejerce un torque de roce constante de 0,400 N·m. El disco parte del reposo.</p><p><b>Tarea:</b> determinar cómo gira el disco durante los primeros 2,00 s.</p>`,
+      partes: P8('Dibuje el disco con el eje, las fuerzas, sus brazos y el sentido positivo de giro. Determine el momento de inercia y plantee la segunda ley de Newton para la rotación, justificando el plan.',
+        'Calcule el torque neto y la aceleración angular. Para t = 2,00 s, calcule la rapidez angular, el número de vueltas, la rapidez de un punto del borde y el largo de cuerda desenrollado.',
+        'Un compañero afirma: «todo el trabajo que hace la fuerza de 10,0 N queda como energía cinética del disco». ¿Es correcto? Decida y contraste con trabajo y energía.'),
+      pauta: [['D1', 'M = 4,00 kg, R = 0,200 m, F = 10,0 N tangente, τ_roce = 0,400 N·m, ω₀ = 0, t = 2,00 s. Sentido +: el giro que produce F. F actúa en el borde con brazo R; el peso y la fuerza del eje pasan por el eje (brazo 0); el roce del eje frena (torque negativo).'],
+        ['D2', 'Eje fijo → Σ τ = I·α. I = ½MR² = ½(4,00)(0,200)² = 0,0800 kg·m². Σ τ = F·R − τ_roce. Con τ constante, α constante → ω = αt, θ = ½αt², v = ωR, s = θR.'],
+        ['D3', 'τ_F = 2,00 N·m → τ_neto = 1,60 N·m · α = 1,60/0,0800 = 20,0 rad/s² · ω = 40,0 rad/s · θ = 40,0 rad = 6,37 vueltas · v = 8,00 m/s · cuerda = 8,00 m.'],
+        ['D4', 'El roce del eje se come el 20 % del torque de la fuerza. A los 2,00 s el disco gira a 40,0 rad/s después de algo más de 6 vueltas; el borde va a 8,00 m/s y se desenrollaron 8,00 m de cuerda.'],
+        ['D5', 'No es correcto. W_F = τ_F·θ = (2,00)(40,0) = 80,0 J; W_roce = −(0,400)(40,0) = −16,0 J; K = ½Iω² = ½(0,0800)(40,0)² = 64,0 J = 80,0 − 16,0. Solo 64,0 J quedan como energía cinética; 16,0 J se disipan en el eje. El balance confirma ω del ítem b).']],
+      respuesta: 'I = 0,0800 kg·m² · τ_neto = 1,60 N·m · α = 20,0 rad/s² · ω = 40,0 rad/s · 6,37 vueltas · v = 8,00 m/s · 8,00 m · c) no es correcto.' }]);
+
+  const SB = SIM('PAR simulada · Forma B', [
+    { titulo: 'La rampa de salto',
+      enunciado: `${FIG_B}<p>Un bloque de 1,50 kg parte del reposo en A, a 7,80 m sobre el suelo, y baja por una pista <b>sin roce</b>. Abajo recorre un tramo horizontal <b>rugoso</b> de 4,00 m (μ<sub>k</sub> = 0,25) y luego sube por una rampa corta <b>sin roce</b> que termina en E, a 1,80 m sobre el suelo, donde sale volando a 37° sobre la horizontal. Cae al suelo, al mismo nivel que el tramo rugoso. Use g = 9,8 m/s², sen 37° = 0,6 y cos 37° = 0,8.</p><p><b>Tarea:</b> describir el vuelo del bloque después de la rampa.</p>`,
+      partes: P8('Dibuje la situación con el sistema de referencia, el nivel de referencia de la energía potencial y las fuerzas en el tramo rugoso. Plantee el principio de cada etapa y escriba las ecuaciones antes de reemplazar.',
+        'Calcule la energía disipada, la rapidez con que sale de E, la altura máxima sobre el suelo, el tiempo de vuelo y el alcance horizontal medido desde E.',
+        'Un compañero afirma: «al tocar el suelo el bloque va más lento que al pie de la rampa de salto, porque perdió energía al subirla». ¿Es correcto? Decida y contraste con un segundo camino.'),
+      pauta: [['D1', 'm = 1,50 kg, H = 7,80 m, μk = 0,25, d = 4,00 m, h_E = 1,80 m, θ = 37°. Nivel U = 0 en el suelo. Vuelo: origen en el suelo bajo E. En el tramo rugoso: peso, N = mg y f_k = μk·N hacia atrás.'],
+        ['D2', 'Balance de energía de A a E (el único trabajo no conservativo es el del roce): mgH + W_roce = ½mv_E² + mgh_E, con W_roce = −μk·m·g·d. Después, proyectil oblicuo: v₀ₓ = v_E cos 37°, v₀y = v_E sen 37°, y = 1,80 + v₀y·t − 4,9t², x = v₀ₓ·t.'],
+        ['D3', 'W_roce = −(0,25)(1,50)(9,8)(4,00) = −14,7 J → E_dis = 14,7 J · v_E² = 2(9,8)(7,80 − 1,80) − 2(0,25)(9,8)(4,00) = 117,6 − 19,6 = 98,0 → v_E = 9,90 m/s · v₀ₓ = 7,92 m/s, v₀y = 5,94 m/s · Δy = 5,94²/(2·9,8) = 1,80 m en 0,606 s → H_máx = 3,60 m · 4,9t² − 5,94t − 1,80 = 0 → t = 1,46 s · x = 7,92·1,46 = 11,6 m.'],
+        ['D4', 'El roce disipa 14,7 J. El bloque sale de la rampa a 9,90 m/s, sube hasta 3,60 m sobre el suelo a los 0,606 s y toca el suelo 1,46 s después de salir, a 11,6 m (en horizontal) de la punta de la rampa.'],
+        ['D5', 'No es correcto. Subir la rampa convierte energía cinética en potencial, y en el vuelo se recupera. Del pie de la rampa al suelo no hay roce y los dos puntos están a la misma altura: v² = v_E² + 2gh_E = 98,0 + 35,3 = 133,3 → 11,5 m/s; en el suelo, por el proyectil, vₓ = 7,92 y v_y = −8,40 → v = √133,3 = 11,5 m/s. Son iguales.']],
+      respuesta: 'E_dis = 14,7 J · v_E = 9,90 m/s · H_máx = 3,60 m · t = 1,46 s · x = 11,6 m · c) no es correcto (11,5 m/s en los dos puntos).' },
+    { titulo: 'La varilla con una masa en la punta',
+      enunciado: `${FIG_VARILLA}<p>Una varilla uniforme de 3,00 kg y 1,20 m está sobre una mesa horizontal lisa y gira en torno a un eje vertical fijo que pasa por un extremo. En el otro extremo hay pegada una pequeña masa de 0,500 kg (puntual). En ese extremo se aplica una fuerza horizontal constante de 6,00 N que forma 37° con la varilla y se mantiene así mientras gira. Parte del reposo.</p><p><b>Tarea:</b> determinar cuánto tarda el sistema en dar 5 vueltas.</p>`,
+      partes: P8('Dibuje la varilla vista desde arriba, con el eje, la fuerza descompuesta, el brazo y el sentido positivo. Determine el momento de inercia del sistema y plantee la segunda ley de Newton para la rotación.',
+        'Calcule el torque y la aceleración angular. ¿Cuánto tarda en dar 5 vueltas? ¿Qué rapidez angular tiene entonces y con qué rapidez se mueve la masa de la punta?',
+        'Un compañero afirma: «la componente de la fuerza a lo largo de la varilla también ayuda a hacerla girar». ¿Es correcto? Decida y contraste con el trabajo del torque y la energía cinética de rotación.'),
+      pauta: [['D1', 'M = 3,00 kg, L = 1,20 m, m = 0,500 kg en la punta, F = 6,00 N a 37° de la varilla, ω₀ = 0, θ = 5 vueltas. Sentido +: el giro que produce F. F sen 37° = 3,60 N es perpendicular a la varilla (brazo L); F cos 37° = 4,80 N va a lo largo y pasa por el eje (brazo 0). Peso y normal son paralelos al eje: no hacen torque.'],
+        ['D2', 'Sistema = varilla + masa → I = Σ Iᵢ = (1/3)ML² + mL². Eje fijo → τ = (F sen 37°)·L = I·α, con τ constante → θ = ½αt², ω = αt, v = ωL.'],
+        ['D3', 'I = 1,44 + 0,720 = 2,16 kg·m² · τ = (6,00)(0,6)(1,20) = 4,32 N·m · α = 4,32/2,16 = 2,00 rad/s² · θ = 5·2π = 31,4 rad = ½(2,00)t² → t = 5,60 s · ω = 11,2 rad/s · v = (11,2)(1,20) = 13,5 m/s.'],
+        ['D4', 'La masa de la punta suma la mitad de la inercia de la varilla, así que el sistema acelera a 2,00 rad/s² (sin ella serían 3,00). Tarda 5,60 s en dar 5 vueltas; entonces gira a 11,2 rad/s y la masa de la punta va a 13,5 m/s.'],
+        ['D5', 'No es correcto. F cos 37° apunta al eje: su brazo es cero, su torque es cero, y como el extremo se mueve en círculo (perpendicular a la varilla) tampoco hace trabajo. Segundo camino, solo con la componente perpendicular: W = τθ = (4,32)(31,4) = 136 J; K = ½Iω² = ½(2,16)(11,2)² = 136 J. Coinciden y confirman ω.']],
+      respuesta: 'I = 2,16 kg·m² · τ = 4,32 N·m · α = 2,00 rad/s² · t = 5,60 s · ω = 11,2 rad/s · v = 13,5 m/s · c) no es correcto.' }]);
+
+  const SC = SIM('PAR simulada · Forma C', [
+    { titulo: '¿Cuánto vale el roce?',
+      enunciado: `${FIG_C}<p>Un bloque de 0,500 kg parte del reposo a 5,00 m de altura en una rampa <b>sin roce</b>, recorre un tramo horizontal <b>rugoso</b> de 5,00 m y sale <b>horizontalmente</b> por el borde de una mesa de 4,90 m de altura. Cae al suelo a 7,67 m del pie de la mesa. Use g = 9,8 m/s².</p><p><b>Tarea:</b> determinar el coeficiente de roce del tramo rugoso.</p>`,
+      partes: P8('Dibuje con sistema de referencia, nivel de referencia de la energía potencial y fuerzas en el tramo rugoso. Explique en qué orden resolverá (qué etapa da qué dato) y escriba las ecuaciones antes de reemplazar.',
+        'Calcule el tiempo de vuelo, la rapidez con que sale de la mesa, la rapidez al pie de la rampa, el coeficiente de roce μk, la energía disipada y la velocidad (módulo y dirección) al tocar el suelo.',
+        'Un compañero afirma: «si el bloque tuviera el doble de masa, caería más lejos de la mesa». ¿Es correcto? Decida con un argumento físico y contraste.'),
+      pauta: [['D1', 'm = 0,500 kg, H = 5,00 m, d = 5,00 m, h = 4,90 m, x = 7,67 m. Nivel U = 0 en la mesa. Vuelo: origen en el borde. En el tramo rugoso: peso, N = mg y f_k = μk·m·g hacia atrás.'],
+        ['D2', 'Se resuelve al revés: 1) vuelo (sale horizontal): h = ½gt² → t; x = v_s·t → v_s. 2) rampa sin roce: v_pie = √(2gH). 3) tramo rugoso: −μk·m·g·d = ½mv_s² − ½mv_pie² → μk.'],
+        ['D3', 't = √(2·4,90/9,8) = 1,00 s · v_s = 7,67 m/s · v_pie = √98 = 9,90 m/s · μk = (98,0 − 58,8)/(2·9,8·5,00) = 0,40 · E_dis = ½(0,500)(98,0 − 58,8) = 9,8 J (= μk·m·g·d) · v_y = −9,80 m/s → v = 12,4 m/s, 52,0° bajo la horizontal.'],
+        ['D4', 'El vuelo dura 1,00 s, así que el bloque salió a 7,67 m/s; al pie de la rampa iba a 9,90 m/s. El tramo rugoso, con μk = 0,40, le quitó 9,8 J, el 40 % de su energía cinética. Toca el suelo a 12,4 m/s, inclinado 52° hacia abajo.'],
+        ['D5', 'No es correcto: la masa se cancela en cada etapa (v_pie = √(2gH); la desaceleración del roce es μk·g; t = √(2h/g)). Segundo camino con 1,00 kg: E_dis = 19,6 J pero K al pie = 49,0 J → ½(1,00)v_s² = 49,0 − 19,6 = 29,4 J → v_s = 7,67 m/s, igual. Cae en el mismo punto.']],
+      respuesta: 't = 1,00 s · v_s = 7,67 m/s · v_pie = 9,90 m/s · μk = 0,40 · E_dis = 9,8 J · v = 12,4 m/s a 52° · c) no es correcto.' },
+    { titulo: 'El bloque que cuelga de la polea',
+      enunciado: `${FIG_POLEA}<p>Una polea que es un disco macizo de 6,00 kg y 0,150 m de radio gira sin roce en torno a un eje horizontal fijo. De una cuerda liviana enrollada en ella cuelga un bloque de 2,00 kg. Se suelta desde el reposo; la cuerda no resbala. Use g = 9,8 m/s².</p><p><b>Tarea:</b> determinar cómo baja el bloque y cómo gira la polea cuando el bloque ha bajado 1,00 m.</p>`,
+      partes: P8('Dibuje por separado el diagrama del bloque y el de la polea, con el eje, las fuerzas, los brazos y el sentido positivo de cada uno. Determine el momento de inercia y escriba la segunda ley para el bloque, la segunda ley para la rotación de la polea y la relación entre a y α.',
+        'Calcule la aceleración del bloque, la tensión y la aceleración angular. Cuando el bloque ha bajado 1,00 m, calcule su rapidez, la rapidez angular de la polea, el número de vueltas y el tiempo.',
+        'Un compañero afirma: «la tensión de la cuerda es igual al peso del bloque, 19,6 N». ¿Es correcto? Decida y contraste con un balance de energía.'),
+      pauta: [['D1', 'M = 6,00 kg, R = 0,150 m, m = 2,00 kg, parte del reposo, baja 1,00 m. Bloque: mg abajo, T arriba; + hacia abajo. Polea: T tangente en el borde (brazo R); su peso y la fuerza del eje pasan por el eje; + el giro que desenrolla.'],
+        ['D2', 'El bloque se traslada y la polea rota en un eje fijo; los une la cuerda que no resbala. I = ½MR² = 0,0675 kg·m². Bloque: mg − T = ma · Polea: T·R = I·α · Cuerda: a = R·α.'],
+        ['D3', 'T = I·a/R² = ½Ma → mg − ½Ma = ma → a = (2,00)(9,8)/(2,00 + 3,00) = 3,92 m/s² · T = 2,00(9,8 − 3,92) = 11,8 N · α = 3,92/0,150 = 26,1 rad/s² · v = √(2·3,92·1,00) = 2,80 m/s · ω = 18,7 rad/s · θ = 1,00/0,150 = 6,67 rad = 1,06 vueltas · t = 2,80/3,92 = 0,714 s.'],
+        ['D4', 'El bloque baja con 3,92 m/s², el 40 % de g, porque parte de su peso hace girar la polea; la cuerda lo sostiene con 11,8 N. Tras bajar 1,00 m (0,714 s) va a 2,80 m/s y la polea gira a 18,7 rad/s, después de poco más de una vuelta.'],
+        ['D5', 'No es correcto. Si T = mg la fuerza neta sobre el bloque sería cero y no aceleraría. Energía al bajar 1,00 m: mgh = 19,6 J = ½mv² + ½Iω² = 7,84 + 11,8 J. La energía se reparte entre el bloque y la polea y confirma v = 2,80 m/s.']],
+      respuesta: 'a = 3,92 m/s² · T = 11,8 N · α = 26,1 rad/s² · v = 2,80 m/s · ω = 18,7 rad/s · 1,06 vueltas · t = 0,714 s · c) no es correcto.' }]);
+
+  // ---------- ayudas para las lecciones ----------
+  const TX = html => ({ tipo: 'texto', html });
+  const PASO = (etiqueta, titulo, bloques) => ({ etiqueta, titulo, bloques });
+  const NOTA = (titulo, html) => ({ tipo: 'nota', titulo, html });
+  const Q = (q, opciones) => ({ tipo: 'quiz', q, opciones });
+  const TT = (q, resp, unidad, pistas, solucion, tol) => ({ tipo: 'tuturno', q, resp, unidad, tol: tol || 0, rel: tol ? 0 : 0.02, pistas, solucion });
+
+  const L_COMO = { id: 'par-como', semana: 17, titulo: 'Cómo es la PAR y cómo se corrige', cuando: 'Léela primero (10 min)', pasos: [
+    PASO('La prueba', 'Lunes 14-12-2026 · 09:45 a 11:05', [
+      TX(`<p><b>80 minutos, 2 preguntas de desarrollo guiado, 20 puntos cada una.</b> Son independientes: si una se traba, la otra no depende de ella. El <b>4,0 se saca con 24 de 40 puntos</b>.</p>
+<table class="ptab"><tr><th>Pregunta</th><th>Situación (referencial)</th><th>Unidades</th></tr>
+<tr><td><b>1</b> · Energía y movimiento en el plano</td><td>Un cuerpo recorre una pista con un <b>tramo con roce</b> y luego se mueve como <b>proyectil</b></td><td>II y I</td></tr>
+<tr><td><b>2</b> · Dinámica de la rotación</td><td>Un cuerpo rígido (disco, polea, rueda o varilla) <b>gira en torno a un eje fijo</b> por una fuerza o una carga</td><td>III</td></tr></table>
+<p>Trae el <b>formulario integrado del curso</b>, con la tabla de momentos de inercia: no memorices fórmulas, practica <b>elegir</b> cuál usar.</p>`),
+      TX(`<p><b>Puntos por semana de clases</b> (de la tabla oficial):</p><table class="ptab"><tr><th>Semana</th><th>Contenido</th><th>Pts</th></tr>
+<tr><td>2–3</td><td>Cinemática en el plano · proyectiles</td><td>6</td></tr><tr><td>7–8</td><td>Trabajo–energía · conservación</td><td>8</td></tr><tr><td>9</td><td>Roce cinético · energía disipada</td><td>6</td></tr>
+<tr><td>12</td><td>Cinemática rotacional · K de rotación</td><td>6</td></tr><tr><td>13</td><td><b>Momento de inercia · torque · Σ τ = Iα</b></td><td><b>12</b></td></tr><tr><td>15</td><td>Trabajo en la rotación</td><td>2</td></tr></table>`),
+      NOTA('No entra (no lo estudies hoy)', '<p>Estática, rodadura, momentum angular y su conservación, colisiones, centro de masa, momentum lineal, ley de Hooke, potencia, movimiento circular y movimiento relativo. Los vectores se usan solo como herramienta (por ejemplo, la velocidad al tocar el suelo con sus componentes).</p>')]),
+    PASO('Cómo se corrige', 'La rúbrica: 5 dimensiones de 4 puntos', [
+      TX(`<table class="ptab"><tr><th>Ítem</th><th>Dimensión</th><th>Para el 100 %</th></tr>
+<tr><td rowspan="2"><b>a) 8 pts</b></td><td>D1 Comprensión</td><td>Datos, incógnitas y condiciones; <b>diagrama completo</b>: referencia o eje, fuerzas, sentido positivo (y en la P1, el nivel donde U = 0)</td></tr>
+<tr><td>D2 Estrategia</td><td>Elegir el principio, <b>justificarlo</b> («sin roce → se conserva la energía») y escribir las ecuaciones <b>con letras antes de los números</b></td></tr>
+<tr><td rowspan="2"><b>b) 8 pts</b></td><td>D3 Ejecución</td><td>Todos los resultados correctos, <b>con unidades</b></td></tr>
+<tr><td>D4 Comunicación</td><td>Ordenado, y <b>una frase que interpreta cada resultado</b></td></tr>
+<tr><td><b>c) 4 pts</b></td><td>D5 Verificación</td><td>Decidir («no es correcto»), respaldarlo con un <b>segundo camino</b> y dar la conclusión</td></tr></table>
+<p>Niveles: 100 %, 80 % (una omisión menor o un error de cálculo), 60 % (falta algo relevante), 30 % (casi nada) y 0 sin desarrollo.</p>`),
+      NOTA('La cuenta que importa', '<p><b>Solo 4 de los 20 puntos dependen de que el número esté bien (D3).</b> El dibujo y el plan dan 8 sin calcular nada. Si te trabas en una cuenta, escribe igual el plan en palabras: D2 se corrige aunque el número no salga.</p>'),
+      Q('Te sale mal la aceleración en el ítem b), pero el dibujo, el plan y las frases están perfectos. ¿Qué pierdes, como máximo?', [
+        ['Toda la pregunta (20 pts)', false, 'No: cada dimensión se corrige por separado.'],
+        ['Parte de D3: un error de cálculo baja D3 a 80 % (pierdes 0,8 pts), o a 60 % si arrastra la mitad de los resultados', true, 'Exacto. Por eso nunca se deja en blanco: el resto de las dimensiones sigue sumando.'],
+        ['Todo el ítem b) (8 pts)', false, 'D4 (orden y frases) se corrige aparte de D3.']])]),
+    PASO('La hoja de respuesta', 'Plantilla para cada pregunta', [
+      { tipo: 'lista', titulo: 'a) · 8 pts', items: ['Datos con unidades e incógnitas («Datos: m = … · Piden: …»).', 'Dibujo: ejes x–y y origen; nivel U = 0 (P1) o eje de giro (P2); todas las fuerzas con nombre; sentido positivo marcado.', 'Plan: «Uso ___ porque ___» por cada etapa.', 'Ecuaciones con letras, antes de cualquier número.'] },
+      { tipo: 'lista', titulo: 'b) · 8 pts', items: ['Cada resultado: fórmula → números → resultado con unidad (encerrado).', 'Debajo de cada resultado, una frase: «el bloque sale de la mesa a 8,63 m/s», «el roce se llevó 23,5 J como calor».', 'Tres cifras significativas, como la prueba (9,90 m/s; 0,0800 kg·m²).'] },
+      { tipo: 'lista', titulo: 'c) · 4 pts', items: ['Primera línea: «No es correcto» (o «Es correcto»).', 'Segundo camino: un balance de energía (P1: ½mv² + mgh; P2: W = τθ = ½Iω²) o un caso límite.', 'Conclusión en una frase, y que confirme el resultado de b).'] },
+      NOTA('Tiempo', '<p>40 minutos por pregunta: 10 para a), 20 para b), 7 para c) y 3 para revisar unidades. Empieza por la que te dé más confianza.</p>')]),
+    PASO('Detalles que suman o restan', 'Lo que la gente pierde sin darse cuenta', [
+      { tipo: 'puntos', items: [
+        ['g = 9,8 m/s²', 'En 2026-02 se usa 9,8 (no 10), con sen 37° = 0,6 y cos 37° = 0,8.', 'La PP3 y la tabla de la PAR usan esos valores.'],
+        ['El nivel de referencia', 'En la P1, escribe dónde U = 0. Sin eso, D1 baja a 80 %.', '«U = 0 en el tramo horizontal BC».'],
+        ['El sentido positivo', 'En la P2, flecha curva con «+» en el dibujo, y signo de cada torque.', 'El roce del eje va con signo menos.'],
+        ['Fuerzas que pasan por el eje', 'El peso del disco y la fuerza del eje tienen brazo cero: escríbelo.', '«No hacen torque porque su brazo es 0».'],
+        ['Radianes y vueltas', 'θ sale en radianes; vueltas = θ/2π. Y θ = ½αt², con el ½.', '40,0 rad = 6,37 vueltas, no 40 vueltas.'],
+        ['La velocidad final es un vector', 'Da módulo y dirección (ángulo bajo la horizontal), o vₓ î + v_y ĵ.', 'v = 13,1 m/s, 48,6° bajo la horizontal.'],
+        ['Unidades en todo', 'J, m/s, rad/s, rad/s², kg·m², N·m. Un resultado sin unidad baja D3.', '0,0800 kg·m²; 1,60 N·m.']] }])]};
+
+  const L_P1 = { id: 'par-p1', semana: 17, titulo: 'Pregunta 1 desde cero: rampa → roce → vuelo', cuando: 'Lo nuevo de la PAR (40 min)', pasos: [
+    PASO('La idea', 'Tres tramos, tres herramientas', [
+      { tipo: 'profe', html: '<p>Imagina un tobogán: bajas sin roce, después pasas por una parte con arena que te frena, y al final sales volando por el borde. La P1 es exactamente eso. El truco es <b>no mezclar los tramos</b>: cada uno tiene su herramienta, y lo que sale de uno es lo que entra al siguiente.</p>' },
+      { tipo: 'figura', html: FIG_A, pie: 'A → B rampa sin roce · B → C tramo rugoso · D → suelo vuelo' },
+      TX(`<table class="ptab"><tr><th>Tramo</th><th>Herramienta</th><th>Por qué</th></tr>
+<tr><td>Rampa sin roce (A → B)</td><td>Conservación de la energía: mgH = ½mv_B²</td><td>Solo trabaja el peso, que es conservativo</td></tr>
+<tr><td>Tramo rugoso (B → C)</td><td>Trabajo–energía: −μk·m·g·d = ½mv_C² − ½mv_B²</td><td>El roce hace trabajo negativo: saca energía como calor</td></tr>
+<tr><td>Vuelo (D → suelo)</td><td>Proyectil por eje: x = vₓt · y = y₀ + v₀y t − ½gt²</td><td>En el aire solo actúa el peso: x sin aceleración, y con −g</td></tr></table>
+<p>🔗 <b>El enlace:</b> la rapidez con que termina un tramo es la que empieza el siguiente. La v_C del roce es la v₀ del proyectil.</p>`)]),
+    PASO('Tramo 1', 'La rampa sin roce', [
+      TX('<p>Arriba el bloque está quieto: toda su energía es potencial, mgH. Abajo, toda es cinética, ½mv². Sin roce no se pierde nada, así que son iguales. La masa está en los dos lados y se cancela: <b>v = √(2gH)</b>, igual para un bloque liviano o uno pesado.</p>'),
+      TT('Un bloque baja sin roce desde 5,00 m de altura (g = 9,8 m/s²). ¿Con qué rapidez llega abajo?', 9.90, 'm/s', ['mgH = ½mv²: la masa se cancela.', 'v = √(2·9,8·5,00) = √98'], ['v = √(2gH) = √(2·9,8·5,00) = √98 = 9,90 m/s', 'Frase: «llega abajo a 9,90 m/s, sin importar su masa».'])]),
+    PASO('Tramo 2', 'El tramo con roce', [
+      TX('<p>En el tramo horizontal, la normal es N = mg y el roce es f_k = μk·N = μk·m·g, siempre contra el movimiento. Su trabajo es <b>W_roce = −μk·m·g·d</b> (negativo: frena). El teorema trabajo–energía dice: <b>lo que tenía + el trabajo del roce = lo que le queda</b>.</p><p>½mv_C² = ½mv_B² − μk·m·g·d   ·   <b>energía disipada = |W_roce|</b>, que queda como calor.</p>'),
+      TT('El bloque de 2,00 kg llega a 9,90 m/s (K = 98,0 J) a un tramo rugoso de 4,00 m con μk = 0,30. ¿Cuánta energía disipa el roce?', 23.52, 'J', ['f_k = μk·m·g = 0,30·2,00·9,8', 'W = f_k·d'], ['f_k = 0,30·2,00·9,8 = 5,88 N', 'E_dis = 5,88·4,00 = 23,5 J'], 0.1),
+      TT('¿Con qué rapidez sale del tramo rugoso? (K inicial 98,0 J, E disipada 23,5 J, m = 2,00 kg)', 8.63, 'm/s', ['Le quedan 98,0 − 23,5 = 74,5 J', '½·2,00·v² = 74,5'], ['K_C = 98,0 − 23,5 = 74,5 J', 'v_C = √(2·74,5/2,00) = √74,5 = 8,63 m/s'])]),
+    PASO('Tramo 3', 'El vuelo', [
+      TX('<p>El bloque sale <b>horizontal</b> por el borde de una mesa de altura h: su velocidad inicial es toda en x (v₀y = 0). Cada eje por separado:</p><p><b>Eje y</b> (cae): h = ½gt² → t = √(2h/g). <b>Eje x</b> (sin aceleración): x = v₀·t.</p><p>Si sale por una <b>rampa inclinada</b> a θ: v₀ₓ = v₀ cos θ, v₀y = v₀ sen θ, y la altura máxima sobre el borde es v₀y²/(2g).</p>'),
+      TT('Sale horizontal a 8,63 m/s desde una mesa de 4,90 m (g = 9,8 m/s²). ¿Cuánto dura el vuelo?', 1.00, 's', ['4,90 = ½·9,8·t²', 't² = 1,00'], ['t = √(2·4,90/9,8) = 1,00 s'], 0.01),
+      TT('¿A qué distancia del pie de la mesa cae?', 8.63, 'm', ['En x no hay aceleración: x = v₀·t'], ['x = 8,63·1,00 = 8,63 m'])]),
+    PASO('La velocidad al tocar el suelo', 'Componentes, módulo y ángulo', [
+      TX('<p>En el aire, <b>vₓ no cambia</b> (8,63 m/s) y <b>v_y crece</b>: v_y = −g·t = −9,80 m/s. El vector es v⃗ = 8,63 î − 9,80 ĵ m/s.</p><p>Módulo: v = √(8,63² + 9,80²) = 13,1 m/s. Dirección: tan φ = 9,80/8,63 → φ = 48,6° <b>bajo la horizontal</b>.</p>'),
+      TT('Con vₓ = 8,63 m/s y v_y = −9,80 m/s, ¿cuál es la rapidez al tocar el suelo?', 13.06, 'm/s', ['Pitágoras con las dos componentes'], ['v = √(8,63² + 9,80²) = √170,5 = 13,1 m/s'])]),
+    PASO('El ítem c)', 'El segundo camino: la energía', [
+      TX('<p>El ítem c) casi siempre trae una afirmación falsa de «un compañero». Para la P1, el segundo camino favorito es un <b>balance de energía</b> en un tramo sin roce: el vuelo, o de A al borde.</p><p>Ejemplo: «toca el suelo con la misma rapidez con que salió de la mesa». <b>No es correcto</b>: ½mv² = ½mv_C² + mgh = 74,5 + 96,0 = 170,5 J → v = 13,1 m/s, igual que con el proyectil. Sin roce se conserva la <b>energía</b>, no la rapidez.</p>'),
+      Q('«Si no hubiera tramo rugoso (μk = 0), el bloque caería igual de lejos.» ¿Qué responderías?', [
+        ['Es correcto: el roce no afecta el vuelo', false, 'El roce no actúa en el vuelo, pero cambia la rapidez con que el bloque llega al borde.'],
+        ['No es correcto: sin roce sale a √(2gH) = 9,90 m/s en vez de 8,63 m/s, y como t es el mismo (1,00 s), cae a 9,90 m en vez de 8,63 m', true, 'Eso es un caso límite: un segundo camino válido para D5.'],
+        ['No se puede saber sin la masa', false, 'La masa se cancela en todos los tramos.']])]),
+    PASO('Así se escribe', 'La P1 completa, como en la pauta', [
+      { tipo: 'ejemplo', enunciado: 'Bloque de 2,00 kg, rampa sin roce de 5,00 m, tramo rugoso de 4,00 m (μk = 0,30), mesa de 4,90 m, sale horizontal.', pasos: [
+        { d: 'D1', t: 'Datos e incógnitas. Dibujo: U = 0 en el tramo BC; para el vuelo, origen en el borde, x adelante, y arriba; en BC: mg, N y f_k hacia atrás.', por: 'D1 pide «referencia, fuerzas y nivel de la energía potencial».' },
+        { d: 'D2', t: 'A→B: conservación (sin roce, solo trabaja el peso). B→C: trabajo–energía con W_roce = −μk·m·g·d. Vuelo: proyectil por ejes con v₀ = v_C. Ecuaciones con letras.', por: 'Cada etapa con su principio y su porqué.' },
+        { d: 'D3', t: 'v_B = 9,90 m/s · E_dis = 23,5 J · v_C = 8,63 m/s · t = 1,00 s · x = 8,63 m · v = 13,1 m/s a 48,6° bajo la horizontal.', por: 'Todos con unidad.' },
+        { d: 'D4', t: '«El roce le quita 23,5 J (24 % de su energía) y sale a 8,63 m/s; vuela 1,00 s y cae a 8,63 m del pie de la mesa.»', por: 'Una frase por resultado.' },
+        { d: 'D5', t: '«No es correcto»: balance de energía del vuelo → 13,1 m/s, el mismo valor que con el proyectil.', por: 'Decide + segundo camino + conclusión.' }],
+        trampa: 'Usar la conservación de la energía en el tramo rugoso. Solo vale donde no hay roce.' },
+      { tipo: 'pizarra', id: 'par-p1-dcl' },
+      NOTA('Practica el dibujo', '<p>Dibuja en la pizarra la situación de la PAR simulada A: rampa, tramo rugoso con sus 3 fuerzas, la mesa, los ejes del vuelo y el nivel U = 0. Revisa: ¿marcaste el nivel de referencia? ¿el roce apunta hacia atrás?</p>')]),
+    PASO('Variantes', 'Cómo puede cambiar la P1', [
+      { tipo: 'puntos', items: [
+        ['Sale por una rampa inclinada', 'Antes del vuelo hay una subida sin roce: v_E² = v² − 2gh_E. Después, proyectil oblicuo con v₀ₓ = v cos θ y v₀y = v sen θ.', 'PAR simulada B: v_E = 9,90 m/s a 37°, H_máx = 3,60 m.'],
+        ['Te dan dónde cae y piden μk o d', 'Se resuelve al revés: el vuelo da v de salida, la rampa da v al pie, y el roce sale de la diferencia.', 'PAR simulada C: μk = 0,40.'],
+        ['Piden la altura máxima', 'Solo si sale inclinado: Δy = v₀y²/(2g) sobre el borde. En la altura máxima v_y = 0, pero vₓ no.', 'v = vₓ en el punto más alto, no cero.'],
+        ['Caso límite para el ítem c)', 'μk = 0 (sin roce), el doble de masa (no cambia nada), o el doble de altura de la mesa (t crece √2 veces).', 'La masa siempre se cancela.']] }])]};
+
+  const L_P2 = { id: 'par-p2', semana: 17, titulo: 'Pregunta 2 desde cero: rotación en un eje fijo', cuando: '12 de los 20 pts son de la semana 13 (40 min)', pasos: [
+    PASO('La idea', 'Empujar para girar', [
+      { tipo: 'profe', html: '<p>Para que algo <b>avance</b> necesitas fuerza, y la masa dice cuánto cuesta (F = ma). Para que algo <b>gire</b> necesitas torque, y el <b>momento de inercia</b> dice cuánto cuesta girarlo (Στ = Iα). Todo lo de la P2 es esa idea, más la cinemática del giro.</p>' },
+      NOTA('Si partes de cero', '<p>Mira antes el video <a href="#p/fis3-cero">«Rotación desde cero»</a> de la Unidad III (torque, radián, ω, α, I, Στ = Iα y energía). Esta lección agrega lo que la PAR pide además: el <b>momento de inercia del sistema</b> y el caso del <b>bloque colgando</b>.</p>')]),
+    PASO('Momento de inercia', 'El del cuerpo y el del sistema', [
+      TX(`<p>El formulario trae la tabla. Tu trabajo es <b>reconocer el cuerpo y dónde está el eje</b>:</p><table class="ptab"><tr><th>Cuerpo</th><th>I</th></tr><tr><td>Disco, cilindro o polea maciza (eje en el centro)</td><td>½·M·R²</td></tr><tr><td>Aro (toda la masa en el borde)</td><td>M·R²</td></tr><tr><td>Varilla, eje por el centro</td><td>(1/12)·M·L²</td></tr><tr><td>Varilla, eje por un extremo</td><td>(1/3)·M·L²</td></tr><tr><td>Masa pequeña a distancia r</td><td>m·r²</td></tr></table>
+<p>La tabla de la PAR dice «el momento de inercia <b>del sistema</b>»: si hay varias piezas, <b>se suman</b>, I = Σ Iᵢ. Si el eje no pasa por el centro de masa: I = I_CM + M·d².</p>`),
+      TT('Varilla de 3,00 kg y 1,20 m que gira por un extremo, con una masa de 0,500 kg pegada en la otra punta. ¿Cuál es el I del sistema?', 2.16, 'kg·m²', ['Varilla por un extremo: (1/3)ML²', 'Masa puntual: m·L²', 'Se suman'], ['I_varilla = (1/3)(3,00)(1,20)² = 1,44 kg·m²', 'I_masa = (0,500)(1,20)² = 0,720 kg·m²', 'I = 1,44 + 0,720 = 2,16 kg·m²']),
+      TT('La misma varilla (3,00 kg, 1,20 m) girando por su centro, con el teorema de ejes paralelos, desde el extremo: I_CM = (1/12)ML². ¿Cuánto vale I respecto de un extremo, con d = L/2?', 1.44, 'kg·m²', ['I = I_CM + M·d²', 'I_CM = (1/12)(3,00)(1,44) = 0,360', 'M·d² = 3,00·0,60²'], ['I_CM = 0,360 kg·m²', 'M·d² = 3,00·0,360 = 1,08 kg·m²', 'I = 0,360 + 1,08 = 1,44 kg·m² = (1/3)ML² ✓'])]),
+    PASO('Torque neto', 'Cada fuerza con su brazo y su signo', [
+      TX('<p>τ = F·b, donde el brazo b es la distancia del eje a la línea de la fuerza (τ = r·F·sen φ). Pasos:</p><ol><li>Marca el <b>sentido positivo</b> de giro.</li><li>Cada fuerza: ¿pasa por el eje? Entonces τ = 0 (peso del disco, fuerza del eje).</li><li>Las demás: τ = F·b con su signo. Un <b>torque de roce</b> viene en N·m: se resta tal cual (no se multiplica por R).</li><li>Si la fuerza está inclinada, solo la parte perpendicular a la varilla hace torque: F sen φ.</li></ol>'),
+      Q('Un disco de radio 0,200 m: una cuerda tira tangente con 10,0 N y el eje tiene un torque de roce de 0,400 N·m. ¿Cuál es el torque neto?', [
+        ['2,00 N·m', false, 'Ese es solo el torque de la cuerda; falta restar el roce.'],
+        ['1,60 N·m', true, 'τ = 10,0·0,200 − 0,400 = 1,60 N·m.'],
+        ['1,92 N·m', false, 'El roce viene en N·m: no se multiplica por R, se resta directo.']])]),
+    PASO('Segunda ley y cinemática', 'De Στ a ω, vueltas y v', [
+      TX('<p>Στ = I·α → α = Στ/I. Si el torque es constante, α es constante y se usan las fórmulas del formulario: ω = ω₀ + αt · θ = ω₀t + ½αt² · ω² = ω₀² + 2αθ. Después: vueltas = θ/2π · rapidez del borde v = ωR · cuerda desenrollada s = θR.</p>'),
+      TT('Disco con I = 0,0800 kg·m² y torque neto 1,60 N·m, desde el reposo. ¿Cuántas vueltas da en 2,00 s?', 6.366, 'vueltas', ['α = 1,60/0,0800 = 20,0 rad/s²', 'θ = ½αt²', 'Divide por 2π'], ['α = 20,0 rad/s²', 'θ = ½·20,0·4,00 = 40,0 rad', '40,0/2π = 6,37 vueltas'])]),
+    PASO('Si cuelga un bloque', 'Dos cuerpos, tres ecuaciones', [
+      TX('<p>Cuando una carga cuelga de la cuerda (balde, bloque), hay <b>dos cuerpos</b> y se hace un dibujo de cada uno:</p><p><b>Bloque</b> (se traslada): mg − T = m·a · <b>Polea</b> (rota): T·R = I·α · <b>Cuerda que no resbala</b>: a = R·α.</p><p>Con disco macizo (I = ½MR²) queda T = ½Ma y <b>a = mg/(m + ½M)</b>.</p>'),
+      { tipo: 'trampa', titulo: 'T = mg', por: 'Parece que la cuerda sostiene todo el peso.', ver: 'Si T fuera mg, la fuerza neta sobre el bloque sería cero y no bajaría acelerando.', hacer: 'Siempre T < mg cuando el bloque baja acelerando. Calcula T = m(g − a).' },
+      TT('Polea maciza de 6,00 kg y bloque colgando de 2,00 kg (g = 9,8). ¿Con qué aceleración baja el bloque?', 3.92, 'm/s²', ['a = mg/(m + ½M)'], ['a = 2,00·9,8/(2,00 + 3,00) = 3,92 m/s²', 'T = 2,00(9,8 − 3,92) = 11,8 N < 19,6 N'])]),
+    PASO('El ítem c)', 'Trabajo del torque y energía de rotación', [
+      TX('<p>El segundo camino de la P2: <b>W = τ·θ</b> y <b>K = ½Iω²</b>, con W_neto = ΔK.</p><ul><li>Si hay roce en el eje: W_fuerza − W_roce = K (no todo queda como energía cinética).</li><li>Si cuelga un bloque: mgh = ½mv² + ½Iω² (la energía se reparte; no es caída libre).</li><li>Una fuerza que pasa por el eje no hace torque ni trabajo.</li></ul>'),
+      TT('Disco con I = 0,0800 kg·m² que gira a 40,0 rad/s. ¿Cuál es su energía cinética?', 64.0, 'J', ['K = ½Iω²'], ['K = ½·0,0800·1600 = 64,0 J'])]),
+    PASO('Así se escribe', 'La P2 completa, como en la pauta', [
+      { tipo: 'ejemplo', enunciado: 'Polea maciza de 6,00 kg y 0,150 m; bloque colgando de 2,00 kg; parte del reposo; baja 1,00 m.', pasos: [
+        { d: 'D1', t: 'Dos dibujos: bloque (mg abajo, T arriba, + hacia abajo) y polea (T en el borde con brazo R; peso y eje sin torque; + el giro que desenrolla).', por: 'D1 pide eje, fuerzas, brazos y sentido positivo.' },
+        { d: 'D2', t: 'I = ½MR² = 0,0675 kg·m². mg − T = ma · TR = Iα · a = Rα. «Bloque: traslación; polea: rotación en eje fijo; los une la cuerda que no resbala».', por: 'Principio + justificación + ecuaciones con letras.' },
+        { d: 'D3', t: 'a = 3,92 m/s² · T = 11,8 N · α = 26,1 rad/s² · v = 2,80 m/s · ω = 18,7 rad/s · 1,06 vueltas · t = 0,714 s.', por: 'Todos con unidad.' },
+        { d: 'D4', t: '«El bloque baja con 40 % de g porque parte de su peso hace girar la polea.»', por: 'Una frase por resultado.' },
+        { d: 'D5', t: '«No es correcto que T = mg»: mgh = 19,6 J = 7,84 J (bloque) + 11,8 J (polea).', por: 'Decide + balance de energía.' }],
+        trampa: 'Olvidar el ½ de θ = ½αt², o dar radianes como vueltas.' },
+      { tipo: 'pizarra', id: 'par-p2-dcl' }])]};
+
+  const AF = (q, ok, por, malas) => Q(`Un compañero afirma: «${q}». ¿Qué respondes?`, [[ok, true, por], ...malas.map(([t, f]) => [t, false, f])]);
+  const L_AF = { id: 'par-afirma', semana: 17, titulo: 'Ítem c): «un compañero afirma…»', cuando: '4 pts por pregunta (15 min)', pasos: [
+    PASO('Cómo se responde', 'Decidir + segundo camino + conclusión', [
+      TX('<p>En la PP3 las dos afirmaciones eran <b>falsas</b>, y en las pautas de 2026-01 también. Para el 100 % de D5 necesitas las tres cosas: <b>decidir</b> («no es correcto»), <b>probarlo por otro camino</b> (un balance de energía, otro punto, un caso límite) y <b>concluir</b> en una frase. Decidir sin justificar da 60 %.</p>')]),
+    PASO('Pregunta 1', 'Afirmaciones típicas de la P1', [
+      AF('como en el aire no hay roce, toca el suelo con la misma rapidez con que salió', 'No es correcto: sin roce se conserva la energía, no la rapidez. ½mv² = ½mv₀² + mgh, así que llega más rápido', 'El peso hace trabajo positivo al bajar; solo vₓ se mantiene.', [['Es correcto, porque no hay roce', 'Confunde «sin roce» con «rapidez constante».']]),
+      AF('en el punto más alto del vuelo la rapidez es cero', 'No es correcto: en el punto más alto v_y = 0, pero vₓ = v₀ cos θ se mantiene', 'Segundo camino: ½m(v₀² − vₓ²) = mg·Δy da exactamente la altura subida.', [['Es correcto: se detiene para empezar a bajar', 'Solo se detiene la componente vertical.']]),
+      AF('con el doble de masa, el bloque cae más lejos', 'No es correcto: la masa se cancela en la rampa (√(2gH)), en el roce (desaceleración μk·g) y en el vuelo (√(2h/g))', 'Caso límite: rehacer con otra masa da la misma rapidez de salida.', [['Es correcto: tiene más energía', 'Tiene más energía, pero también pierde más en el roce y necesita más para moverse.']]),
+      AF('la energía mecánica se conserva en todo el recorrido', 'No es correcto: en el tramo rugoso el roce disipa |W_roce| = μk·m·g·d como calor', 'E_final = E_inicial − energía disipada.', [['Es correcto: la energía nunca se pierde', 'La energía total sí, pero la mecánica no: una parte pasa a calor.']]),
+      AF('si la mesa fuera el doble de alta, el bloque caería el doble de lejos', 'No es correcto: t = √(2h/g), así que el tiempo crece √2 ≈ 1,41 veces, y el alcance también', 'Caso límite con números: 4,90 m → 1,00 s; 9,80 m → 1,41 s.', [['Es correcto: el doble de altura da el doble de tiempo', 'h depende de t², no de t.']])]),
+    PASO('Pregunta 2', 'Afirmaciones típicas de la P2', [
+      AF('como el eje no tiene roce, el bloque cae en caída libre', 'No es correcto: la cuerda tira hacia arriba (T > 0) porque tiene que hacer girar la polea; mgh = ½mv² + ½Iω²', 'La energía se reparte entre el bloque y la polea.', [['Es correcto: sin roce no hay nada que lo frene', 'La tensión lo frena, aunque no haya roce.']]),
+      AF('la tensión de la cuerda es igual al peso del bloque', 'No es correcto: si T = mg el bloque no aceleraría; T = m(g − a) < mg', 'Balance de energía: mgh > ½mv² porque la polea también gana energía.', [['Es correcto: la cuerda sostiene el bloque', 'Lo sostiene solo en reposo; cuando acelera, T < mg.']]),
+      AF('todo el trabajo de la fuerza queda como energía cinética', 'No es correcto si hay roce en el eje: W_F − |W_roce| = ½Iω²', 'Con números: 80,0 J − 16,0 J = 64,0 J.', [['Es correcto: W = ΔK', 'W_neto = ΔK, pero el neto incluye el trabajo negativo del roce.']]),
+      AF('si la masa del disco se concentrara en el borde (como un aro), giraría igual', 'No es correcto: un aro tiene I = MR², el doble que el disco (½MR²), así que α sería la mitad', 'Mismo torque, el doble de inercia.', [['Es correcto: tiene la misma masa', 'Importa dónde está la masa, no solo cuánta hay.']]),
+      AF('si la rapidez angular se duplica, la energía cinética se duplica', 'No es correcto: K = ½Iω², así que se multiplica por 4', 'Caso: 20 → 40 rad/s con I = 0,08: 16 J → 64 J.', [['Es correcto: K es proporcional a ω', 'K va con ω al cuadrado.']]),
+      AF('la componente de la fuerza a lo largo de la varilla también ayuda a girar', 'No es correcto: su línea pasa por el eje, así que su brazo es cero y no hace torque ni trabajo', 'W = (F sen φ)·L·θ = ½Iω² usando solo la parte perpendicular.', [['Es correcto: toda la fuerza empuja', 'Solo la parte perpendicular al brazo hace girar.']])])]};
+
+  // ---------- páginas ----------
+  const PG = (id, etiqueta, titulo, descripcion, bloques) => ({ id, etiqueta, titulo, descripcion, bloques });
+  const paginas = [
+    PG('par-plan', '🗓️ Empieza aquí', 'Plan para la PAR', 'Qué hacer esta noche y mañana antes de las 09:45', [
+      { tipo: 'plan', id: 'par-plan', bloques: [
+        { etiqueta: 'Hoy', titulo: 'Entender', sub: 'unas 2 horas', tareas: [
+          { min: 10, hacer: 'Leer «Cómo es la PAR y cómo se corrige»', ir: [['Ir', '#l/par-como']] },
+          { min: 40, hacer: 'Pregunta 1 desde cero (rampa → roce → vuelo)', ir: [['Ir', '#l/par-p1']] },
+          { min: 40, hacer: 'Pregunta 2 desde cero (rotación en un eje fijo)', ir: [['Ir', '#l/par-p2']] },
+          { min: 15, hacer: 'Ítem c): «un compañero afirma…»', ir: [['Ir', '#l/par-afirma']] }] },
+        { etiqueta: 'Hoy', titulo: 'Practicar con reloj', sub: '80 min + corrección', tareas: [
+          { min: 95, hacer: 'PAR simulada A, en papel, con cronómetro; después corrígete por dimensión', tip: 'Mira dónde perdiste: el resultado te dice qué dimensión practicar.', ir: [['Ir', '#p/par-sim-a']] }] },
+        { etiqueta: 'Mañana', titulo: 'Repaso corto', sub: '30 min antes', tareas: [
+          { min: 15, hacer: 'Leer las pautas de la B y la C (no resolverlas completas)', ir: [['B', '#p/par-sim-b'], ['C', '#p/par-sim-c']] },
+          { min: 10, hacer: 'Repasar la plantilla de la hoja de respuesta y los detalles que suman', ir: [['Ir', '#l/par-como']] }] }] }]),
+    PG('par-tabla', '📄 Oficial', 'Tabla de especificaciones de la PAR', 'Lo que entra, cuántos puntos vale y cómo se corrige', [
+      TX(`<p><b>Prueba Acumulativa de Reemplazo (PAR) · Mecánica 83504 · 2026-02</b> · Unidades I, II y III · Lunes 14 de diciembre de 2026, 09:45 a 11:05 (80 min) · Dr. Cristian Millán (coordinación) y equipo docente.</p>
+<p>Estructura: 2 preguntas de desarrollo guiado, independientes entre sí, de 20 puntos cada una. Total: 40 puntos. La nota 4,0 se obtiene con 24 puntos.</p>
+<table class="ptab"><tr><th>Ítem</th><th>Indicador de logro (resumen)</th><th>Dim.</th><th>Pts</th></tr>
+<tr><td colspan="4"><b>Pregunta 1 · Energía y movimiento en el plano (U II y I)</b></td></tr>
+<tr><td>1 a)</td><td>Diagrama con sistema de referencia, fuerzas y nivel de referencia de la energía potencial. Plantea para cada etapa el principio (balance de energía con el trabajo del roce; ecuaciones del lanzamiento por eje) y justifica el plan antes de reemplazar.</td><td>D1 · D2</td><td>8</td></tr>
+<tr><td>1 b)</td><td>Calcula la rapidez al final del tramo con roce, la energía disipada y las magnitudes del lanzamiento (tiempo, alcance o altura, velocidad), con unidades, interpretando cada resultado.</td><td>D3 · D4</td><td>8</td></tr>
+<tr><td>1 c)</td><td>Contrasta un resultado con un segundo camino (conservación de la energía en el tramo sin roce o un caso límite) y decide si una afirmación es correcta.</td><td>D5</td><td>4</td></tr>
+<tr><td colspan="4"><b>Pregunta 2 · Dinámica de la rotación en torno a un eje fijo (U III)</b></td></tr>
+<tr><td>2 a)</td><td>Diagrama con el eje de giro, las fuerzas, sus brazos y el sentido positivo. Determina el momento de inercia del sistema y plantea la segunda ley de Newton para la rotación, justificando el plan.</td><td>D1 · D2</td><td>8</td></tr>
+<tr><td>2 b)</td><td>Calcula el torque neto, la aceleración angular y las magnitudes cinemáticas (rapidez angular, ángulo o vueltas, tiempo, rapidez lineal), con unidades, interpretando cada resultado.</td><td>D3 · D4</td><td>8</td></tr>
+<tr><td>2 c)</td><td>Contrasta un resultado con un segundo camino (trabajo del torque y energía cinética de rotación) y decide si una afirmación es correcta.</td><td>D5</td><td>4</td></tr></table>
+<p><b>Escala (exigencia 60 %):</b> 0 → 1,0 · 8 → 2,0 · 16 → 3,0 · 20 → 3,5 · 24 → 4,0 · 28 → 4,8 · 32 → 5,5 · 36 → 6,3 · 40 → 7,0.</p>
+<p><b>Observaciones de la tabla:</b> las situaciones son referenciales. No son foco: movimiento circular y relativo (U I); Hooke, potencia, momentum lineal, colisiones y centro de masa (U II); estática rotacional y rodadura (U III). La cantidad de movimiento angular no se evalúa. La prueba incluye el formulario integrado del curso con la tabla de momentos de inercia.</p>`)]),
+    PG('par-formulario', '📋 Formulario', 'Formulario de la PAR', 'Lo que viene impreso en la prueba (U III exacto; U I y U II, nuestra versión)', [TX(FORM)]),
+    PG('par-sim-a', '⏱️ Simulacro', 'PAR simulada · Forma A', 'Mesa con salida horizontal · polea con roce en el eje', [SA]),
+    PG('par-sim-b', '⏱️ Simulacro', 'PAR simulada · Forma B', 'Rampa de salto a 37° · varilla con una masa en la punta', [SB]),
+    PG('par-sim-c', '⏱️ Simulacro', 'PAR simulada · Forma C', 'Despejar μk desde el alcance · bloque colgando de la polea', [SC])];
+
+  const U = { id: 'fis-par', materia: 'mecanica', nombre: '⭐ PAR · lunes 14-12-2026', corto: 'PAR',
+    descripcion: 'Prueba Acumulativa de Reemplazo · 09:45–11:05 (80 min) · 2 preguntas de 20 pts · Unidades I, II y III · con el formato real de la universidad',
+    semanas: { 17: { titulo: 'Semana de recuperación y consultas · PAR', fechas: '14 dic', evaluacion: '★ PAR: lunes 14-12-2026, 09:45 a 11:05', base: 'Energía con roce (U II), proyectiles (U I) y rotación en eje fijo (U III)' } },
+    lecciones: [L_COMO, L_P1, L_P2, L_AF], paginas, practica: [] };
+  // va primero entre las unidades de Mecánica para que aparezca arriba en «Elige la unidad»
+  const i = APUNTE.unidades.findIndex(u => u.materia === 'mecanica' || /^fis-/.test(u.id));
+  APUNTE.unidades.splice(i < 0 ? APUNTE.unidades.length : i, 0, U);
+})();
+
 
   if (!(APUNTE.materias || []).some(x => x.id === "mecanica")) throw new Error("falta la materia mecanica en APUNTE.materias");
   APUNTE.unidades.slice(_n).forEach(u => { if (u.materia && u.materia !== "mecanica") throw new Error("la unidad " + u.id + " está en la carpeta mecanica pero dice materia " + u.materia); u.materia = "mecanica"; });
@@ -79959,6 +80377,13 @@ B.sim = b => {
 //   Las preguntas se ven sin pauta; «Terminé» muestra la pauta y la autocorrección (✓ ½ ✗ por parte) con nota al 60 %.
 // «Cómo resolverlo» de una parte: qué usar, pasos con su porqué y el error típico (texto plano: se escapa y no pasa por KaTeX)
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Rúbrica oficial UCEN 2026-02 (PP3 y PAR de Mecánica): [dimensión, nombre, [nivel 4, 3, 2, 1]]. La usa rubrica:'ucen'.
+const RUB_UCEN = [
+  ['D1', 'Comprensión', ['Identifica datos, incógnitas y condiciones; representa la situación con un diagrama completo (referencia o eje, fuerzas, sentido positivo).', 'Representación completa con una omisión menor (un rótulo o una magnitud sin declarar).', 'Representación parcial: falta un elemento relevante.', 'Datos copiados o un dibujo sin relación con lo que se pide.']],
+  ['D2', 'Estrategia', ['Elige el principio físico pertinente, lo justifica y escribe las ecuaciones antes de reemplazar números.', 'Plan correcto con una justificación incompleta.', 'Plan parcialmente válido: falta un término o una condición.', 'Fórmulas sueltas, sin plan.']],
+  ['D3', 'Ejecución', ['Todos los resultados pedidos son correctos, con sus unidades.', 'Un error de cálculo o de unidad.', 'La mitad de los resultados son correctos, o son coherentes con un error del planteamiento.', 'Un resultado aislado.']],
+  ['D4', 'Comunicación', ['Desarrollo ordenado y legible, con una frase que interpreta cada resultado.', 'Desarrollo ordenado; falta la interpretación de un resultado.', 'Desarrollo que se puede seguir con dificultad, o sin interpretación.', 'Cálculos sin orden ni conclusión.']],
+  ['D5', 'Verificación', ['Decide correctamente, lo respalda con un segundo camino o un argumento físico preciso y da la conclusión.', 'Decide correctamente con un argumento físico incompleto.', 'Decide correctamente sin justificar, o justifica sin decidir.', 'Respuesta sin argumento físico.']]];
 const guiaParte = (g, t) => { const l = (String(t).match(/^\s*([a-z])\)/i) || [])[1];
   return `<details class="dv guia"><summary>💡 Cómo resolver${l ? ' ' + l + ')' : ' esta parte'}</summary><div class="dvb nomath">`
     + (g.usa ? `<p class="gusa"><b>Qué usar:</b> ${esc(g.usa)}</p>` : '')
@@ -79982,6 +80407,8 @@ B.simulacro = (b, ctx, lugar) => {
   const pid = String(lugar || '').split('/')[1] || 'simu';
   const r1 = x => Math.round(x * 10) / 10, tot = r1(b.preguntas.reduce((s, q) => s + q.partes.reduce((a, p) => a + p[1], 0), 0));
   const w = el('div', 'blk simu', `<p class="lbl">${b.condiciones || ''} · ${b.preguntas.length} preguntas · ${tot} pts</p>`);
+  // 13/12 (PAR): «formulario» (html) = el formulario que viene impreso en la prueba, en un desplegable
+  if (b.formulario) w.appendChild(el('details', 'dv simform', `<summary>📋 Formulario de la prueba (viene impreso)</summary><div class="dvb">${b.formulario}</div>`));
   // cronómetro
   const tm = el('div', 'row simtm'), clk = el('span', 'clk'), go = btn(`▶ Iniciar ${b.minutos} min`, 'btn pri'), rs = btn('↺', 'btn'); rs.setAttribute('aria-label', 'Reiniciar cronómetro');
   let left = b.minutos * 60, id = null; const show = () => { clk.textContent = left > 0 ? `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` : '¡Tiempo!'; clk.classList.toggle('fin', left <= 0); };
@@ -80006,12 +80433,23 @@ B.simulacro = (b, ctx, lugar) => {
     pa.hidden = true; pautas.push(pa); c.appendChild(pa); w.appendChild(c); });
   // revelar y corregir
   const fin = btn('Terminé: ver pauta y corregirme', 'btn pri'), gr = el('div', 'egrade'); gr.hidden = true;
-  const filas = b.preguntas.flatMap((q, i) => q.partes.map(([t, p]) => [`P${i + 1} ${t.match(/^\s*([a-z]\))/i) ? t.match(/^\s*([a-z]\))/i)[1] : ''}`, p]));
-  gr.innerHTML = '<p class="bt">Corrígete con la pauta: ✓ completa · ½ a medias o sin justificar · ✗ en blanco o mala</p>' + filas.map(([l, p], k) => `<div class="row gfila"><span class="glab">${l}</span><span class="gbtn" data-k="${k}" data-p="${p}">${['✓', '½', '✗'].map((s, j) => `<button type="button" class="btn sm" data-v="${[1, 0.5, 0][j]}">${s}</button>`).join('')}</span><span class="pts">${p} pts</span></div>`).join('') + '<p class="key gout">Marca cada parte para ver tu nota.</p><p class="note">Nota de 1,0 a 7,0 con 60 % de exigencia (confirma la escala de tu profe).</p>';
+  const UCEN = b.rubrica === 'ucen';   // 13/12 (PAR): corrección como la rúbrica oficial 2026-02: D1…D5 de 4 pts por pregunta, niveles 100/80/60/30 % y 0
+  const filas = UCEN ? b.preguntas.flatMap((q, i) => RUB_UCEN.map(([d, nom]) => [`P${i + 1} ${d}`, 4, d, nom]))
+    : b.preguntas.flatMap((q, i) => q.partes.map(([t, p]) => [`P${i + 1} ${t.match(/^\s*([a-z]\))/i) ? t.match(/^\s*([a-z]\))/i)[1] : ''}`, p]));
+  gr.innerHTML = UCEN
+    ? '<p class="bt">Corrígete como el profe: cada dimensión vale 4 pts. Elige el nivel que describe tu desarrollo (toca «¿qué significa?» para ver la rúbrica).</p>'
+      + filas.map(([l, p, d, nom], k) => { const R = RUB_UCEN.find(x => x[0] === d);
+        return `<div class="gfila gucen"><div class="row"><span class="glab">${l} · ${nom}</span><span class="gbtn" data-k="${k}" data-p="${p}" data-d="${d}">${[['100 %', 1], ['80 %', 0.8], ['60 %', 0.6], ['30 %', 0.3], ['0', 0]].map(([s, v]) => `<button type="button" class="btn sm" data-v="${v}">${s}</button>`).join('')}</span><span class="pts">${p} pts</span></div>`
+          + `<details class="grub"><summary>¿qué significa cada nivel?</summary><ul class="nomath">${R[2].map((t, j) => `<li><b>${['100 %', '80 %', '60 %', '30 %'][j]}:</b> ${t}</li>`).join('')}<li><b>0:</b> sin desarrollo.</li></ul></details></div>`; }).join('')
+      + '<p class="key gout">Marca cada dimensión para ver tu nota.</p><p class="gdim note"></p><p class="note">Escala de la prueba: 60 % de exigencia, 24 de 40 puntos = 4,0.</p>'
+    : '<p class="bt">Corrígete con la pauta: ✓ completa · ½ a medias o sin justificar · ✗ en blanco o mala</p>' + filas.map(([l, p], k) => `<div class="row gfila"><span class="glab">${l}</span><span class="gbtn" data-k="${k}" data-p="${p}">${['✓', '½', '✗'].map((s, j) => `<button type="button" class="btn sm" data-v="${[1, 0.5, 0][j]}">${s}</button>`).join('')}</span><span class="pts">${p} pts</span></div>`).join('') + '<p class="key gout">Marca cada parte para ver tu nota.</p><p class="note">Nota de 1,0 a 7,0 con 60 % de exigencia (confirma la escala de tu profe).</p>';
   const val = {}; gr.addEventListener('click', e => { const x = e.target.closest('button[data-v]'); if (!x) return; const g = x.parentElement; val[g.dataset.k] = +x.dataset.v * +g.dataset.p;
     $$('button', g).forEach(y => y.setAttribute('aria-pressed', y === x ? 'true' : 'false'));
     const s = Object.values(val).reduce((a, c) => a + c, 0), n = Object.keys(val).length, e60 = 0.6 * tot, nota = s < e60 ? 1 + 3 * s / e60 : 4 + 3 * (s - e60) / (tot - e60);
-    $('.gout', gr).textContent = (n < filas.length ? `Faltan ${filas.length - n} partes · ` : '') + `Puntaje ${fm(s, 1)}/${tot} · nota ${fm(Math.round(nota * 10) / 10, 1).replace(/^(\d)$/, '$1,0')}`; });
+    $('.gout', gr).textContent = (n < filas.length ? `Faltan ${filas.length - n} ${UCEN ? 'dimensiones' : 'partes'} · ` : '') + `Puntaje ${fm(s, 1)}/${tot} · nota ${fm(Math.round(nota * 10) / 10, 1).replace(/^(\d)$/, '$1,0')}`;
+    if (UCEN) { const por = {}; filas.forEach(([, p, d], k) => { if (val[k] != null) { por[d] = por[d] || [0, 0]; por[d][0] += val[k]; por[d][1] += p; } });   // dónde se perdieron los puntos
+      const ds = Object.keys(por), peor = ds.slice().sort((x, y) => por[x][0] / por[x][1] - por[y][0] / por[y][1])[0];
+      $('.gdim', gr).textContent = ds.length ? 'Por dimensión: ' + ds.sort().map(d => `${d} ${fm(por[d][0], 1)}/${por[d][1]}`).join(' · ') + (peor && por[peor][0] < por[peor][1] ? ` · Practica primero ${peor} (${RUB_UCEN.find(x => x[0] === peor)[1]}).` : '') : ''; } });
   fin.onclick = () => { pautas.forEach(p => { p.hidden = false; p.open = true; }); gr.hidden = false; fin.hidden = true; clearInterval(id); math(w); };
   w.append(fin, gr); return w;
 };
@@ -80381,6 +80819,7 @@ function vMaterias() {
       + `<span class="mut">${r.u} unidad${r.u === 1 ? '' : 'es'} · ${ls.length ? ls.length + ' lecciones · ' + r.e + ' ejercicios' : r.s + ' secciones'}</span>`
       + (ls.length ? `<span class="tp"><i style="width:${Math.round(100 * hechas / ls.length)}%"></i></span>` : '') + '</span>');
     a.href = '#inicio'; a.onclick = () => LS.set('ap:mat', m.id); g.appendChild(a); });
+  (APUNTE.enlacesInicio || []).forEach(x => { const a = el('a', 'matcard', `<span class="mico" aria-hidden="true">${x.icono || '🔗'}</span><span class="mtx"><b>${x.nombre}</b>${x.descripcion ? `<span>${x.descripcion}</span>` : ''}</span>`); a.href = x.href; g.appendChild(a); });   // 11/12: herramientas generales (calculadora de notas)
   v.appendChild(g); const c = v.appendChild(el('div', 'card', '')); c.appendChild(selectorTema()); c.appendChild(panelAvance()); return v;
 }
 
@@ -80549,6 +80988,7 @@ function route() {
   if (r === 'l') { const L = busca(() => APUNTE.unidades.flatMap(u => u.lecciones).find(l => l.id === id)); v = L ? vLeccion(L) : vInicio(); }
   else if ((!r || r === 'materias') && MATS().length > 1) v = vMaterias();
   else if (r === 'p') { const U = busca(() => APUNTE.unidades.find(u => (u.paginas || []).some(x => x.id === id))); v = U ? vPagina(U.paginas.find(x => x.id === id), U, ancla) : vInicio(); }
+  else if (APUNTE.vistas && APUNTE.vistas[r]) v = APUNTE.vistas[r]();   // vistas propias del proyecto (11/12: #notas, calculadora de notas)
   else v = ({ unidades: vUnidades, repasar: vRepasar, practica: vPractica, formulario: vFormulario, sims: vSims, estudiar: vEstudiar }[r] || vInicio)();
   app.innerHTML = ''; app.appendChild(v); math(app);
   if (r === 'inicio' && id) setTimeout(() => { const t = document.getElementById(id); if (!t) return;
