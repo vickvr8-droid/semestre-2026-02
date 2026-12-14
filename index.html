@@ -79872,7 +79872,12 @@ B.dibujo = b => {
     // window.__VOCES (07/12): archivo «con voz» que trae el audio de Catalina adentro (base64 por ruta); ahí solo existe Catalina.
     const lee = () => { let v; try { v = localStorage.getItem('ap:voz') || 'catalina'; } catch (e) { v = 'catalina'; } return window.__VOCES && v !== 'no' ? 'catalina' : v; };
     const VU = u => { const E = window.__VOCES; if (!E || !E[u]) return u; if (typeof E[u] === 'string' && !E[u].startsWith('blob:')) { const z = atob(E[u]), a = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) a[i] = z.charCodeAt(i); E[u] = URL.createObjectURL(new Blob([a], { type: 'audio/mpeg' })); } return E[u]; };
-    let au = null, fk = -1, hablando = false, pausado = false, esperado = -1;   // esperado: fase «espera» donde ya se detuvo (para no detenerse dos veces)
+    let au = null, fk = -1, hablando = false, pausado = false, esperado = -1;
+    // Rueda de carga (14/12): al saltar (menú, fase ›, barra) el dibujo se queda quieto y gira una rueda hasta que el audio está en su fase; el menú además espera 0,7 s mínimo.
+    let cargaHasta = 0, girando = false; const spin = el('div', 'vcarga'); spin.setAttribute('role', 'status'); spin.setAttribute('aria-label', 'Cargando'); spin.innerHTML = '<i></i><span>Cargando…</span>';
+    if (!document.getElementById('vcarga-css')) { const st = document.createElement('style'); st.id = 'vcarga-css'; st.textContent = '.simview{position:relative}.vcarga{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(255,255,255,.55);z-index:2}.vcarga.on{display:flex}.vcarga i{width:54px;height:54px;border-radius:50%;border:6px solid rgba(37,99,235,.18);border-top-color:#2563eb;animation:vgira .8s linear infinite}.vcarga span{font-size:15px;color:#1e3a8a;font-weight:600}@keyframes vgira{to{transform:rotate(360deg)}}'; document.head.appendChild(st); }
+    vw.appendChild(spin); const gira = on => { girando = on; spin.classList.toggle('on', on); };
+    const cargando = () => b.voz && au && hablando && (!au._ok || performance.now() < cargaHasta);   // esperado: fase «espera» donde ya se detuvo (para no detenerse dos veces)
     const faseDe = t => (a.cortes || [0]).reduce((m, c, j) => t >= c - 1e-6 ? j : m, 0);
     const calla = () => { if (au) au.pause(); hablando = false; };
     // Volumen de la voz (0 a 2 = 0 % a 200 %), recordado en ap:vozvol. Sobre 100 % usa Web Audio (ganancia); con file:// no se puede y queda en 100 %.
@@ -79888,12 +79893,15 @@ B.dibujo = b => {
       return b.vozpak && v === 'catalina' ? { voz: 'catalina', src: b.vozpak.src, ini: b.vozpak.ini, fin: b.vozpak.fin } : null; };
     const habla = k => { calla(); const v = lee(); if (!b.voz || v === 'no' || !b.voz[k]) return; au = au || nuevoAu(); if (window.__vozCtx && window.__vozCtx.state === 'suspended') window.__vozCtx.resume(); aplicaVol(); const P = pk(); if (P) { const url = VU('voces/' + P.voz + '/' + P.src); if (!au.src.endsWith(url)) au.src = url; pkIni = P.ini[k]; pkFin = P.fin[k];
       // 14/12: la 1.ª vez el mp3 aún no carga y el salto a la fase se perdía (sonaba desde el inicio del paquete, sin parar, y el reloj de voz llevaba el dibujo a otra fase). Hasta ubicarse: mudo y sin reloj de voz (au._ok).
-      au._ok = false; const ir = () => { au.currentTime = pkIni; au._ok = true; au.muted = false; }; if (au.readyState >= 1) ir(); else { au.muted = true; au.addEventListener('loadedmetadata', ir, { once: true }); } } else { pkIni = 0; pkFin = 0; au._ok = true; au.muted = false; au.src = VU('voces/' + v + '/' + b.voz[k] + '.mp3'); }
+      au._ok = false; au.muted = true; const ir = () => { const ok = () => { au._ok = true; }; au.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 2500); au.currentTime = pkIni; }; if (au.readyState >= 1) ir(); else au.addEventListener('loadedmetadata', ir, { once: true }); } else { pkIni = 0; pkFin = 0; au._ok = true; au.muted = performance.now() < cargaHasta; au.src = VU('voces/' + v + '/' + b.voz[k] + '.mp3'); }
       hablando = true; au.onended = () => { hablando = false; }; au.onerror = () => { hablando = false; if (avisoEl) avisoEl.textContent = '⚠️ No se encontró el audio: abre la app desde el enlace, o deja la carpeta «voces» al lado del archivo.'; }; au.ontimeupdate = () => { if (pkFin && au._ok && au.currentTime >= pkFin) { au.pause(); hablando = false; } }; const pr = au.play(); if (pr) pr.catch(() => { hablando = false; }); };
-    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; calla(); fk = -1; pausado = false; esperado = -1; };
+    const stop = () => { gira(false); if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; calla(); fk = -1; pausado = false; esperado = -1; };
     // Pausa (botón ❚❚): congela la animación y deja el audio donde iba, para seguir desde ahí. stop() en cambio reinicia la fase (↺, barra, fases, cambio de voz).
-    const pausa = () => { if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; if (au && hablando && !au.ended) { au.pause(); pausado = true; } hablando = false; };
-    const tick = now => { if (!c.isConnected) { stop(); return; } let t = base + (now - t0) * VEL / dur;
+    const pausa = () => { gira(false); if (raf) cancelAnimationFrame(raf); raf = null; play.textContent = '▶ Reproducir'; if (au && hablando && !au.ended) { au.pause(); pausado = true; } hablando = false; };
+    const tick = now => { if (!c.isConnected) { stop(); return; }
+      if (cargando()) { if (!girando) gira(true); t0 = now; raf = requestAnimationFrame(tick); return; }
+      if (girando || (au && au.muted && hablando)) { gira(false); t0 = now; if (au && hablando && au.muted) { if (pkFin) { const off = b.estilo === 'cero' && a.cortes && fk >= 0 ? Math.max(0, (base - a.cortes[fk]) * dur / 1000) : 0; au.currentTime = pkIni + off; } au.muted = false; } }
+      let t = base + (now - t0) * VEL / dur;
       if (b.voz) { if (t >= 1 && hablando) { t = 1 - 1e-4; base = t; t0 = now; }
         // Reloj de voz (videos «desde cero»): mientras habla, el dibujo avanza con el audio (inicio de la fase + segundos escuchados), así no se adelanta ni se congela.
         if (hablando && pkFin && au && au._ok && au.currentTime >= pkFin - 0.02) { au.pause(); hablando = false; }   // fin de la fase dentro del paquete
@@ -79937,7 +79945,7 @@ B.dibujo = b => {
         const op = ([t, k]) => `<option value="${k}">fase ${k + 1} · ${t}</option>`, gr = [];
         a.capitulos.forEach(c => { const g = gr.find(x => x[0] === (c[2] || '')); if (g) g[1].push(c); else gr.push([c[2] || '', [c]]); });  // agrupa por ejercicio (c[2]), en el orden en que aparecen
         sel.innerHTML = '<option value="">🎯 Elegir ejercicio o tipo de pregunta…</option>' + gr.map(([g, cs]) => g ? `<optgroup label="${g}">${cs.map(op).join('')}</optgroup>` : cs.map(op).join('')).join('');
-        sel.onchange = () => { if (sel.value === '') return; const j = +sel.value; stop(); p.t = a.cortes[j] + 1e-4; tl.value = p.t; draw(); play.click(); sel.value = ''; };
+        sel.onchange = () => { if (sel.value === '') return; const j = +sel.value; stop(); p.t = a.cortes[j] + 1e-4; tl.value = p.t; draw(); cargaHasta = performance.now() + 700; gira(true); play.click(); sel.value = ''; };
         const cr = el('div', 'row caprow'); cr.appendChild(sel); ctl.prepend(cr); } }
     // salto de ±seg segundos (teclas J/L y flechas): mismo camino que «fase ›», así la voz parte desde el segundo correcto
     const salta = seg => { const iba = !!raf; stop(); p.t = Math.max(0, Math.min(1, p.t + seg * 1000 / dur)); if (p.t >= 1) p.t = 1; tl.value = p.t; draw(); if (iba && p.t < 1) play.click(); };
