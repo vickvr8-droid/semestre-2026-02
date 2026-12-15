@@ -55406,13 +55406,55 @@ LN(0.3,3.0,[['3x + 2y = 300','dist',1],['A = x·(300 − 3x)/2 = 150x − 1,5x²
     return `<tr><th>${titulo}</th><th>Fases</th></tr>` + filas.map(([g, a, b]) => `<tr><td>${g}</td><td>${a === b ? a : a + '–' + b}</td></tr>`).join(''); };
   const fasesDe = v => v.lectura ? v.narra.map((_, i) => ({ g: (v.anim.capitulos || []).find(c => c[1] === i)?.[2] || '' })) : [];
   const INTRO = `<p><b>Para quién:</b> para empezar de cero. Hay un video por cada pregunta de la PAR de Cálculo, armado con la tabla de especificaciones: el contenido, cada tipo de pregunta resuelto con números, cómo se escribe para sacar D1 a D5, y un «Tu turno».</p>
+<p><b>📐 Fórmulas:</b> antes de cada video hay una tabla con las fórmulas que usa cada ejercicio.</p>
 <p><b>Qué tipos de pregunta quedan resueltos dentro de los videos</b> (todo lo que permite la tabla; L’Hôpital, concavidad e inflexión no entran):</p>
 <table class="ptab">${tabla('Pregunta 1 · elipse y circunferencia (video 1)', fasesDe(V1))}${tabla('Pregunta 2 · límites, continuidad y asíntotas (video 2)', fasesDe(V2))}${tabla('Pregunta 3 · derivadas, monotonía, extremos y optimización (video 3)', fasesDe(V3))}</table>
 <p><b>🎯 Elegir ejercicio:</b> arriba de cada video hay un menú ordenado por ejercicio; elige una parte y el video salta ahí. Cada ejercicio nuevo empieza diciendo «Ejercicio N» y su rótulo arriba dice «Ej. N». También puedes pasar con «‹ fase» y «fase ›».</p>
 <p><b>Cómo verlo:</b> toca ▶ y escucha; el dibujo avanza con la voz. En «Tu turno» el video se detiene: resuélvelo en papel y toca ▶ para ver la revisión.</p>`;
+  // Fórmulas por ejercicio: un apartado antes de cada video. Cada fila: [ejercicio, [fórmulas]], en el mismo orden del video.
+  const FP1 = [
+    ['Lo básico', ['d = √((x₂ − x₁)² + (y₂ − y₁)²)', 'M = ((x₁ + x₂)/2, (y₁ + y₂)/2)', 'm = (y₂ − y₁)/(x₂ − x₁)']],
+    ['Ej. 1 · Circunferencia desde la general', ['(x − h)² + (y − k)² = r²', 'x² + Dx = (x + D/2)² − (D/2)²', 'h = −D/2 · k = −E/2 · r² = h² + k² − F']],
+    ['Ej. 2 · Con un diámetro o 3 puntos', ['centro = M · r = d(A, B)/2', '3 puntos: reemplaza cada uno en x² + y² + Dx + Ey + F = 0']],
+    ['Ej. 3 · Rectas tangentes', ['r = |A·h + B·k + C|/√(A² + B²)', 'm de la tangente = −1/(m del radio)', 'y − y₁ = m(x − x₁)']],
+    ['Ej. 4 · Elipse desde la general', ['horizontal: (x − h)²/a² + (y − k)²/b² = 1', 'c² = a² − b² · e = c/a', 'lado recto = 2b²/a']],
+    ['Ej. 5 · Elipse con datos', ['centro = punto medio de los focos', 'b² = a² − c² · c = e·a', 'eje mayor = 2a · eje menor = 2b']],
+    ['Ej. 6 · Posición de un punto', ['circunferencia: (x₀ − h)² + (y₀ − k)² comparado con r²', 'elipse: reemplaza el punto y compara con 1', 'menor: dentro · igual: sobre · mayor: fuera', 'verificar: PF₁ + PF₂ comparado con 2a']],
+    ['Ej. 7 · Concéntricas y arco', ['mismo centro (h, k)', 'r = a: por los vértices · r = b: por los co-vértices · r = c: por los focos', 'arco: y = b·√(1 − x²/a²)']],
+    ['Ej. 8 · Rectas', ['y − y₁ = m(x − x₁) · tan α = m', 'paralelas: m₁ = m₂ · perpendiculares: m₁·m₂ = −1', 'intersección: sistema de las dos ecuaciones']],
+    ['Ej. 9 · Recta y circunferencia', ['d < r: secante · d = r: tangente · d > r: exterior', 'cuerda = 2√(r² − d²)']],
+    ['Ej. 10 · Elipse vertical y órbita', ['vertical: (x − h)²/b² + (y − k)²/a² = 1', 'distancia al foco: mínima a − c · máxima a + c']]];
+  const FP2 = [
+    ['Lo básico', ['primero reemplaza: número → listo · 0/0 → transformar · k/0 → laterales']],
+    ['Ej. 1 · Factorizar', ['a² − b² = (a − b)(a + b)', 'a³ − b³ = (a − b)(a² + ab + b²)']],
+    ['Ej. 2 · El conjugado', ['(√A − B)(√A + B) = A − B²']],
+    ['Ej. 3 · Límites laterales', ['el límite existe si lím x→a⁻ = lím x→a⁺', '|x − a| = x − a (derecha) · −(x − a) (izquierda)', 'con k > 0: k/0⁺ = +∞ · k/0⁻ = −∞']],
+    ['Ej. 4 · Al infinito', ['grado menor arriba → 0', 'grados iguales → cociente de los coeficientes principales', 'grado mayor arriba → ±∞', '√(x²) = |x| (hacia −∞ vale −x)']],
+    ['Ej. 5 · Continuidad y parámetros', ['lím x→a⁻ f(x) = lím x→a⁺ f(x) = f(a)']],
+    ['Ej. 6 · Asíntotas', ['vertical x = a: lím x→a f(x) = ±∞', 'horizontal y = L: L = lím x→±∞ f(x)', 'oblicua y = mx + n: m = lím f(x)/x · n = lím (f(x) − mx)']],
+    ['Ej. 7 · Tipos de discontinuidad', ['removible: el límite existe, pero no coincide con f(a)', 'de salto: lím⁻ ≠ lím⁺ · infinita: da ±∞']],
+    ['Ej. 8 · Ruffini y cubo del binomio', ['dividir por (x − a): el resto da 0', '(a + b)³ = a³ + 3a²b + 3ab² + b³']],
+    ['Ej. 9 · Parámetro con una raíz', ['conjugado: (√A − B)(√A + B) = A − B²', 'después: lím⁻ = lím⁺ = f(a)']],
+    ['Ej. 10 · En contexto', ['e^(−kt) → 0 cuando t → ∞ (k > 0)', 'k/0 → ±∞ (asíntota vertical)']],
+    ['Ej. 11 · Estudio completo', ['dominio: denominador ≠ 0', 'corte con el eje x: f(x) = 0 · con el eje y: f(0)', 'asíntotas: las del Ej. 6']],
+    ['Ej. 12 · Cambio de variable, e y ln', ['x = uⁿ, con n = mcm de los índices', '(e^(kx) − 1)/x → k cuando x → 0', 'ln(1 + kx)/x → k cuando x → 0']],
+    ['Ej. 13 · La forma 1^∞', ['(1 + k/x)^(mx) → e^(km) cuando x → ∞']]];
+  const FP3 = [
+    ['Lo básico', ['(c)′ = 0 · (xⁿ)′ = n·xⁿ⁻¹', '(√x)′ = 1/(2√x) · (1/x)′ = −1/x²', '(eˣ)′ = eˣ · (ln x)′ = 1/x']],
+    ['Ej. 1 · Reglas de derivación', ['producto: (f·g)′ = f′·g + f·g′', 'cociente: (f/g)′ = (f′·g − f·g′)/g²', 'cadena: [f(g(x))]′ = f′(g(x))·g′(x)', '(sen x)′ = cos x · (cos x)′ = −sen x']],
+    ['Ej. 2 · Tasa de cambio, tangente y normal', ['promedio = (f(b) − f(a))/(b − a)', 'f′(a) = lím h→0 (f(a + h) − f(a))/h', 'tangente: y − f(a) = f′(a)·(x − a)', 'normal: m = −1/f′(a)', 'v = s′ · a = v′']],
+    ['Ej. 3 · Monotonía', ['punto crítico: f′ = 0 o f′ no existe', 'f′ > 0: crece · f′ < 0: decrece']],
+    ['Ej. 4 · Extremos', ['f′ pasa de + a −: máximo · de − a +: mínimo', 'en [a, b]: compara f en los críticos y en los bordes']],
+    ['Ej. 5 · Corral junto al río', ['objetivo: A = x·y', 'restricción: 2x + y = cerca']],
+    ['Ej. 6 · Caja sin tapa', ['V = x²·h', 'S = x² + 4xh']],
+    ['Ej. 7 · Distancia mínima', ['d² = (x − x₀)² + (y − y₀)²']],
+    ['Ej. 8 · Ganancia máxima', ['I = p·x · G = I − C', 'en el óptimo: I′ = C′']],
+    ['Ej. 9 · Lata', ['V = πr²h', 'S = 2πr² + 2πrh']],
+    ['Ej. 10 · Corral dividido', ['3x + 2y = cerca · A = x·y', 'f′(c) = 0 y f″(c) < 0: máximo · f″(c) > 0: mínimo']]];
+  const FORMS = (n, filas) => ({ tipo: 'texto', html: `<h3>📐 Fórmulas de la pregunta ${n}, ejercicio por ejercicio</h3><p class="note">Están en el mismo orden del video ${n}. Tenlas a la vista mientras lo ves.</p><table class="ptab"><tr><th>Ejercicio del video</th><th>Fórmulas que se usan</th></tr>${filas.map(([e, f]) => `<tr><td><b>${e}</b></td><td>${f.map(x => x.replace(/</g, '&lt;').replace(/>/g, '&gt;')).join('<br>')}</td></tr>`).join('')}</table>` });
   const AYUDA = { tipo: 'nota', titulo: '🙋 ¿Te perdiste?', html: '<p>Anota el número de fase (arriba a la izquierda del video, por ejemplo «7/23») donde dejaste de entender, y dímelo.</p>' };
   const pg = { id: 'cpar-cero', etiqueta: '🟢 Desde cero', titulo: 'Desde cero: las 3 preguntas de la PAR de Cálculo (videos con voz)', descripcion: 'Elipse y circunferencia (P1), límites y continuidad (P2), derivadas y optimización (P3): cada tipo de pregunta de la tabla, resuelto como lo pide la universidad',
-    bloques: [{ tipo: 'texto', html: INTRO }, V1, V2, V3, AYUDA] };
+    bloques: [{ tipo: 'texto', html: INTRO }, FORMS(1, FP1), V1, FORMS(2, FP2), V2, FORMS(3, FP3), V3, AYUDA] };
   const i = UP.paginas.findIndex(p => p.id === 'cpar-plan'); UP.paginas.splice(i + 1, 0, pg);
 })();
 
