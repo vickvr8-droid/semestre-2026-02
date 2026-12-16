@@ -408,7 +408,7 @@ html.conmax{overflow:hidden}
 @media (orientation:portrait) and (max-width:700px){ .plot.max{inset:auto;top:0;left:100vw;width:100vh;height:100vw;transform-origin:top left;transform:rotate(90deg);--mh:100vw;--mw:100vh} }
 
 /* narración de las animaciones: menú de voz */
-.vozrow{gap:8px;align-items:center}.vozsel{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);max-width:100%}
+.vozrow{gap:8px;align-items:center}.vozsel{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);max-width:100%}.capsel{max-width:100%;text-overflow:ellipsis}
 .vozvol{display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:0}.vozvol input{flex:1 1 120px;min-width:0;accent-color:var(--ink);height:30px}
 /* colores por rol de los videos «desde cero»: fuerza, distancia, ángulo, giro (torque), masa, resaltador y objetos */
 :root{--rol-f:#d9480f;--rol-d:#1864ab;--rol-a:#7048e8;--rol-g:#2b8a3e;--rol-m:#0b7285;--rol-l:#ffd43b;--rol-o:#8d6e63}
@@ -30871,7 +30871,7 @@ T(-7.4,0.2,'3. desfase: pasa el intervalo a lo de adentro','tinta',21,'start',ap
           { min: 10, hacer: 'Leer los detalles que suman o restan y revisar el modo de la calculadora (DEG y RAD)', ir: [['Detalles', '#l/apar-como']] }] }] }]),
     PG('apar-tabla', '📄 Oficial', 'Tabla de especificaciones de la PAR de Álgebra', 'Lo que entra, cuántos puntos vale y cómo se corrige', [
       TX(`<p><b>Prueba Acumulativa de Reemplazo (PAR) · Álgebra</b> · jueves 17 de diciembre de 2026, de 09:45 a 11:05 · 70 minutos · 60 puntos · exigencia 60 %.</p>
-<table class="ptab"><tr><th>Preg.</th><th>RA</th><th>Contenido</th><th>Semanas</th><th>Habilidad</th><th>Pts</th></tr>
+<table class="ptab" style="font-size:clamp(12.5px,3.6vw,16px)"><tr><th>Preg.</th><th>RA</th><th>Contenido</th><th>Semanas</th><th>Habilidad</th><th>Pts</th></tr>
 <tr><td>1</td><td>RA1</td><td>Valores de verdad y conectivos, sin tabla de verdad. Diagramas de Venn, operaciones y cardinalidad en contexto</td><td>1 a 5</td><td>Aplicación</td><td>20</td></tr>
 <tr><td>2</td><td>RA2</td><td>Dominio, recorrido e inversa con expresiones racionales. Modelamiento exponencial; ecuaciones exponenciales y logarítmicas mediante logaritmos</td><td>7 a 10</td><td>Aplicación</td><td>20</td></tr>
 <tr><td>3</td><td>RA3</td><td>Teorema del coseno y del seno, ángulos interiores. Ecuaciones trigonométricas en un intervalo acotado, verificando las soluciones en radianes</td><td>12 a 15</td><td>Análisis</td><td>20</td></tr></table>
@@ -55895,7 +55895,7 @@ T(-7.4,0.2,'3. fuera del dominio: no es crítico, sí es borde','tinta',21,'star
           { min: 10, hacer: 'Repasar el formulario y los detalles que suman', ir: [['Formulario', '#p/cpar-formulario'], ['Detalles', '#l/cpar-como']] }] }] }]),
     PG('cpar-tabla', '📄 Oficial', 'Tabla de especificaciones de la PAR de Cálculo', 'Lo que entra, cuántos puntos vale y cómo se corrige', [
       TX(`<p><b>Prueba Acumulativa de Reemplazo (PAR) · Cálculo I (83503) · Ciclo inicial</b> · miércoles 16 de diciembre de 2026, de 09:45 a 11:05 · cobertura: semanas 1 a 15 (RA1, RA2 y RA3), <b>se excluye la regla de L’Hôpital</b>.</p>
-<table class="ptab"><tr><th>Preg.</th><th>RA</th><th>Contenido</th><th>Criterio de evaluación</th><th>Habilidad</th><th>Pts</th></tr>
+<table class="ptab" style="font-size:clamp(12.5px,3.6vw,16px)"><tr><th>Preg.</th><th>RA</th><th>Contenido</th><th>Criterio de evaluación</th><th>Habilidad</th><th>Pts</th></tr>
 <tr><td>1</td><td>RA1</td><td>Elipse y circunferencia</td><td>Determina ecuaciones y elementos de cónicas, relaciona sus propiedades y verifica la posición de un punto.</td><td>Aplicación</td><td>20</td></tr>
 <tr><td>2</td><td>RA2</td><td>Límites, continuidad y asíntotas</td><td>Determina parámetros que garantizan la continuidad de una función, calcula límites e interpreta asíntotas.</td><td>Análisis</td><td>20</td></tr>
 <tr><td>3</td><td>RA3</td><td>Derivación y análisis de funciones: monotonía, extremos y optimización</td><td>Analiza la monotonía y los extremos de una función y justifica decisiones de optimización mediante el uso de derivadas.</td><td>Resolución de problemas</td><td>20</td></tr></table>
