@@ -57972,13 +57972,13 @@ const PA=[[3,'leer','gris'],[20,'Pregunta 1','dist'],[20,'Pregunta 2','giro'],[2
       c: `LN(-7.4,2.9,[['a)  lím x→3 (x² − x − 6)/(x² − 9)','obj'],['forma: (9 − 3 − 6)/(9 − 9) = 0/0, indeterminado','alerta',1],['los dos valen 0 en x = 3 → factorizo','dist',2],['= lím x→3 (x − 3)(x + 2)/((x − 3)(x + 3))','tinta',3],['= lím x→3 (x + 2)/(x + 3)     (x ≠ 3)','tinta',4],['= 5/6','ok',5]],22,1.0); PTS(5,5);` },
     { r: 'P1 b): el conjugado', g: G1, cap: 'b) 0/0 con una raíz',
       n: 'b. Límite cuando x tiende a cero de raíz de x más dieciséis, menos cuatro, partido por x. ‹1›Reemplazo: raíz de dieciséis menos cuatro, partido por cero. Cero partido por cero. ‹2›La técnica: hay una resta con raíz, así que multiplico arriba y abajo por su conjugado, raíz de x más dieciséis, más cuatro. ‹3›Arriba queda x más dieciséis, menos dieciséis: solo x. Abajo no se multiplica: se deja el paréntesis. ‹4›Cancelo x, y queda uno partido por el conjugado. ‹5›Reemplazo: uno partido por cuatro más cuatro. Un octavo. Llevas diez puntos. El error que más cuesta aquí es escribir el conjugado solo arriba.',
-      c: `LN(-7.4,2.9,[['b)  lím x→0 (√(x + 16) − 4)/x','obj'],['forma: (4 − 4)/0 = 0/0, indeterminado','alerta',1],['resta con raíz → conjugado arriba y abajo','dist',2],['= lím x→0 (x + 16 − 16)/(x(√(x + 16) + 4))','tinta',3],['= lím x→0 1/(√(x + 16) + 4)','tinta',4],['= 1/(4 + 4) = 1/8','ok',5]],22,1.0); PTS(10,5);` },
+      c: `LN(-7.4,2.9,[['b)  lím x→0 (√(x + 16) − 4)/x','obj'],['forma: (4 − 4)/0 = 0/0, indeterminado','alerta',1],['resta con raíz → conjugado arriba y abajo','dist',2],['= lím x→0 (√(x + 16) − 4)(√(x + 16) + 4)/(x(√(x + 16) + 4))','dist',2],['= lím x→0 (x + 16 − 16)/(x(√(x + 16) + 4))','tinta',3],['= lím x→0 x/(x(√(x + 16) + 4))','tinta',3],['= lím x→0 1/(√(x + 16) + 4)','tinta',4],['= 1/(4 + 4) = 1/8','ok',5]],21,0.8); PTS(10,5);` },
     { r: 'P1 c): infinito partido por infinito', g: G1, cap: 'c) ∞/∞ con polinomios',
       n: 'c. Límite cuando x tiende a infinito de ocho x al cuadrado menos tres x, partido por cuatro x al cuadrado más x más cinco. ‹1›Arriba y abajo crecen sin límite: infinito partido por infinito. ‹2›La técnica: divido cada término por x al cuadrado, la mayor potencia de abajo. ‹3›Queda ocho menos tres partido por x, sobre cuatro más uno partido por x, más cinco partido por x al cuadrado. ‹4›Cada número partido por x se va a cero. ‹5›Ocho cuartos: dos. No escribas solo el resultado, aunque lo veas altiro: la tabla pide justificar cada paso. Llevas quince.',
       c: `LN(-7.4,2.9,[['c)  lím x→∞ (8x² − 3x)/(4x² + x + 5)','obj'],['forma: ∞/∞, indeterminado','alerta',1],['divido todo por x² (mayor potencia de abajo)','dist',2],['= lím x→∞ (8 − 3/x)/(4 + 1/x + 5/x²)','tinta',3],['3/x → 0 ; 1/x → 0 ; 5/x² → 0','gris',4],['= 8/4 = 2','ok',5]],22,1.0); PTS(15,5);` },
     { r: 'P1 d): infinito menos infinito', g: G1, cap: 'd) ∞ − ∞ con una raíz',
       n: 'd. Límite cuando x tiende a infinito de raíz de x al cuadrado más catorce x, menos x. ‹1›Infinito menos infinito: no es cero, es una indeterminación. ‹2›Hay una raíz: conjugado arriba y abajo. Arriba queda x al cuadrado más catorce x, menos x al cuadrado: catorce x. ‹3›Ahora es infinito partido por infinito: divido por x. Adentro de la raíz, esa x entra como x al cuadrado, porque x es positivo. ‹4›Queda catorce, partido por raíz de uno más catorce partido por x, más uno. ‹5›Catorce partido por dos: siete. Veinte de veinte en la pregunta uno.',
-      c: `LN(-7.4,2.9,[['d)  lím x→∞ (√(x² + 14x) − x)','obj'],['forma: ∞ − ∞, indeterminado','alerta',1],['conjugado: = lím x→∞ 14x/(√(x² + 14x) + x)','dist',2],['divido por x  (x > 0, así que x = √(x²))','tinta',3],['= lím x→∞ 14/(√(1 + 14/x) + 1)','tinta',4],['= 14/(1 + 1) = 7','ok',5]],22,1.0); PTS(20,5);` },
+      c: `LN(-7.4,2.9,[['d)  lím x→∞ (√(x² + 14x) − x)','obj'],['forma: ∞ − ∞, indeterminado','alerta',1],['conjugado arriba y abajo: (a − b)(a + b) = a² − b²','dist',2],['= lím x→∞ (x² + 14x − x²)/(√(x² + 14x) + x)','tinta',2],['= lím x→∞ 14x/(√(x² + 14x) + x)','dist',2],['divido por x  (x > 0, así que x = √(x²))','tinta',3],['= lím x→∞ 14/(√(1 + 14/x) + 1)','tinta',4],['= 14/(1 + 1) = 7','ok',5]],21,0.8); PTS(20,5);` },
     ...ZC.TOMA(V1, ['Comprobar en el borrador'], { g: G1 }),
 
     { r: 'P2 a): la recta', g: G2, cap: 'a) Pendiente de L y una paralela',
@@ -57991,7 +57991,7 @@ LN(0.4,2.9,[['L: 6x − 2y + 5 = 0','dist'],['m = −A/B = −6/(−2) = 3','fue
     { r: 'P2 c): dónde es paralela', g: G2, cap: 'c) Los puntos donde la tangente es paralela a L',
       n: 'c: los puntos donde la tangente es paralela a L. ‹1›Paralela significa misma pendiente, y la pendiente de la tangente es la derivada. Entonces, f prima de x igual a tres. ‹2›f prima es tres x al cuadrado menos seis x más tres. La igualo a tres: los dos tres se van, y queda tres x al cuadrado menos seis x igual a cero. ‹3›Factor común: tres x por x menos dos. No dividas por x, porque se pierde una solución. x es cero, o x es dos. ‹4›La altura se busca en f, no en f prima. f de cero es uno. f de dos es ocho menos doce más seis más uno: tres. ‹5›Los puntos son cero coma uno, y dos coma tres. Llevas treinta y cinco.',
       c: F2 + `PUN(0,1,'fuerza',ap(4),8); PUN(2,3,'fuerza',ap(4),8);
-LN(0.4,2.9,[['f(x) = x³ − 3x² + 3x + 1','obj'],['paralela a L → f′(x) = 3','dist',1],['3x² − 6x + 3 = 3','tinta',2],['3x(x − 2) = 0 → x = 0  o  x = 2','fuerza',3],['f(0) = 1 ; f(2) = 3','tinta',4],['puntos (0, 1) y (2, 3)','ok',5]],21,0.95); PTS(35,5);` },
+LN(0.4,2.9,[['f(x) = x³ − 3x² + 3x + 1','obj'],['paralela a L → f′(x) = 3','dist',1],['3x² − 6x + 3 = 3','tinta',2],['3x² − 6x = 0','tinta',2],['3x(x − 2) = 0 → x = 0  o  x = 2','fuerza',3],['f(0) = 1 ; f(2) = 3','tinta',4],['puntos (0, 1) y (2, 3)','ok',5]],21,0.85); PTS(35,5);` },
     { r: 'P2 d): las tangentes', g: G2, cap: 'd) Las rectas y la verificación',
       n: 'd: las rectas, y la verificación. ‹1›Punto pendiente en cero coma uno: y menos uno igual a tres x. O sea, y igual a tres x más uno. ‹2›En dos coma tres: y menos tres igual a tres por x menos dos. O sea, y igual a tres x menos tres. ‹3›Verifico la pendiente: f prima de dos es doce menos doce más tres, tres. Y el punto: tres por dos menos tres, tres. ‹4›Los cortes son uno y menos tres, distintos de cinco medios: las dos son paralelas a L, y ninguna es la misma recta. ‹5›Escribe la frase final: hay dos tangentes paralelas a L, y en qué puntos. Cuarenta de cuarenta.',
       c: F2 + `PUN(0,1,'fuerza',1,8); PUN(2,3,'fuerza',1,8); RECTA(0,1,3,-1.6,2.2,'giro',ap(1),3.5); RECTA(2,3,3,-0.6,3.4,'giro',ap(2),3.5);
@@ -58000,11 +58000,11 @@ LN(0.4,2.9,[['en (0, 1):  y − 1 = 3(x − 0)','tinta',1],['y = 3x + 1','giro',
     { r: 'P3 a): crece, decrece y extremos', g: G3, cap: 'a) Monotonía y extremos',
       n: 'Pregunta tres. f de x igual a x al cubo, menos nueve x al cuadrado, más quince x, más cinco. a: dónde crece, dónde decrece, y los extremos. ‹1›Derivo y factorizo: tres x al cuadrado menos dieciocho x más quince. Saco el tres: tres por x menos uno, por x menos cinco. ‹2›Los críticos son uno y cinco. ‹3›Tabla de signos: pruebo cero, da quince, positivo. Pruebo dos, da menos nueve, negativo. Pruebo seis, da quince, positivo. ‹4›Crece antes de uno y después de cinco, y decrece entre uno y cinco. ‹5›Máximo en uno coma doce, y mínimo en cinco coma menos veinte. Escribe el punto completo, con la altura sacada de f. Llevas cuarenta y cinco.',
       c: F3 + `CURVA(f,-0.9,1,ap(4),'giro',5); CURVA(f,1,5,ap(4),'alerta',5); CURVA(f,5,7.1,ap(4),'giro',5); TX(1,'1',ap(2)); TX(5,'5',ap(2)); PUN(1,12,'fuerza',ap(5),8); PUN(5,-20,'fuerza',ap(5),8); LBL(1,12,'máx (1, 12)','fuerza',14,'start',ap(5),0.35,0.3); LBL(5,-20,'mín (5, −20)','fuerza',14,'end',ap(5),-0.35,-0.2);
-LN(0.4,2.9,[['f(x) = x³ − 9x² + 15x + 5','obj'],['f′ = 3x² − 18x + 15 = 3(x − 1)(x − 5)','tinta',1],['críticos: x = 1  y  x = 5','fuerza',2],['f′(0) = 15 ; f′(2) = −9 ; f′(6) = 15','dist',3],['crece en ]−∞, 1[ y ]5, ∞[','giro',4],['decrece en ]1, 5[','alerta',4],['máx (1, 12) ; mín (5, −20)','ok',5]],20,0.88); PTS(45,5);` },
+LN(0.4,2.9,[['f(x) = x³ − 9x² + 15x + 5','obj'],['f′ = 3x² − 18x + 15 = 3(x² − 6x + 5)','tinta',1],['f′ = 3(x − 1)(x − 5)','tinta',1],['críticos: x = 1  y  x = 5','fuerza',2],['f′(0) = 15 ; f′(2) = −9 ; f′(6) = 15','dist',3],['crece en ]−∞, 1[ y ]5, ∞[','giro',4],['decrece en ]1, 5[','alerta',4],['f(1) = 1 − 9 + 15 + 5 = 12','tinta',5],['f(5) = 125 − 225 + 75 + 5 = −20','tinta',5],['máx (1, 12) ; mín (5, −20)','ok',5]],19,0.66); PTS(45,5);` },
     { r: 'P3 b): concavidad e inflexión', g: G3, cap: 'b) Concavidad e inflexión',
       n: 'b: la concavidad y la inflexión. ‹1›Segunda derivada: seis x menos dieciocho. Es cero en tres. ‹2›Antes de tres es negativa: cóncava hacia abajo, como un techo. Después de tres es positiva: cóncava hacia arriba, como un vaso. ‹3›Cambia de signo, y el tres está en el dominio: hay inflexión. f de tres es veintisiete menos ochenta y uno, más cuarenta y cinco, más cinco: menos cuatro. El punto es tres coma menos cuatro. ‹4›De paso confirmas los extremos: f biprima de uno es menos doce, máximo. f biprima de cinco es doce, mínimo. ‹5›La frase que da puntos: hay inflexión porque la segunda derivada cambia de signo. Llevas cincuenta.',
       c: F3 + `CURVA(f,-0.9,3,ap(2),'ang',5); CURVA(f,3,7.1,ap(2),'dist',5); T(GXm(1.6),GYm(14.5),'techo','ang',17,'start',ap(2)); T(GXm(5.6),GYm(-22),'vaso','dist',17,'start',ap(2)); PUN(3,-4,'fuerza',ap(3),8); LBL(3,-4,'(3, −4)','fuerza',14,'start',ap(3),0.35,0.1);
-LN(0.4,2.9,[['f″ = 6x − 18 = 0 → x = 3','tinta',1],['x < 3: f″ < 0, hacia abajo (techo)','ang',2],['x > 3: f″ > 0, hacia arriba (vaso)','dist',2],['cambia de signo → inflexión (3, −4)','fuerza',3],['f″(1) = −12 máx ; f″(5) = 12 mín ✓','ok',4],['el porqué: f″ cambia de signo','giro',5]],20,0.95); PTS(50,5);` },
+LN(0.4,2.9,[['f″ = 6x − 18 = 0 → x = 3','tinta',1],['x < 3: f″ < 0, hacia abajo (techo)','ang',2],['x > 3: f″ > 0, hacia arriba (vaso)','dist',2],['f(3) = 27 − 81 + 45 + 5 = −4','tinta',3],['cambia de signo → inflexión (3, −4)','fuerza',3],['f″(1) = −12 máx ; f″(5) = 12 mín ✓','ok',4],['el porqué: f″ cambia de signo','giro',5]],20,0.85); PTS(50,5);` },
     { r: 'P3 c): plantear', g: G3, cap: 'c) La función objetivo y su dominio',
       n: 'c: el problema. Se construye un estanque sin tapa, de base cuadrada, para quinientos metros cúbicos, con el menor material posible. ‹1›Dibuja y nombra: x es el lado de la base, y h la altura. ‹2›Función objetivo, lo que quiero mínimo: el material. El fondo, x al cuadrado, más cuatro paredes de x por h. ‹3›Restricción, el dato fijo: el volumen. x al cuadrado por h es quinientos, así que h es quinientos partido por x al cuadrado. ‹4›Reemplazo, para dejar una sola variable: x al cuadrado más dos mil partido por x. ‹5›Y el dominio: x mayor que cero. Esas líneas, sin derivar nada, ya suman. Llevas cincuenta y cinco.',
       c: `const X=9.2+2.6*sin(s*0.8), H=500/(X*X), k=0.27, w=X*k, hh=H*k, dx=w*0.34, dy=w*0.2, x0=-5.4-w/2, y0=-2.0; const ar=(a,b,c,e,co,g)=>d.segmento(a,b,c,e,{color:co,grosor:g||3});
@@ -58014,7 +58014,7 @@ LN(0.4,2.9,[['sin tapa, base cuadrada, 500 m³','obj'],['x: lado de la base ; h:
     { r: 'P3 d): derivar, justificar e interpretar', g: G3, cap: 'd) Derivar, justificar con f″ e interpretar',
       n: 'd: derivar, justificar e interpretar. ‹1›A prima es dos x, menos dos mil partido por x al cuadrado. Igualada a cero: x al cubo es mil, y x es diez. ‹2›La segunda derivada: dos, más cuatro mil partido por x al cubo. En diez da dos más cuatro: seis, positiva. Es un mínimo. ‹3›La altura: quinientos partido por cien, cinco metros. ‹4›El material: cien más doscientos, trescientos metros cuadrados. Compruebo el volumen: diez por diez por cinco es quinientos. ‹5›Y la frase final, con unidades: conviene una base de diez por diez metros y cinco de altura, que usa trescientos metros cuadrados. Sesenta de sesenta.',
       c: `VW(0,24,0,760,[-6.4,-0.6,-3.3,3.0]); const g=x=>x*x+2000/x; EJES(1,'x (m)','A (m²)'); CURVA(g,2.8,23.5,1,'obj',3.5); if(s<q(1)){ const v=12+8*sin(s*1.1); PUN(v,g(v),'dist',1,7); } TX(10,'10',ap(1)); PUN(10,300,'fuerza',ap(1),8); RECTA(10,300,0,5.5,14.5,'giro',ap(2),3.5); TY(300,'300',ap(4));
-LN(0.4,2.9,[['A′ = 2x − 2000/x² = 0','tinta',1],['x³ = 1000 → x = 10 m','fuerza',1],['A″ = 2 + 4000/x³','giro',2],['A″(10) = 6 > 0 → mínimo','giro',2],['h = 500/100 = 5 m','dist',3],['A = 100 + 200 = 300 m²','tinta',4],['10 · 10 · 5 = 500 m³ ✓','gris',4],['base 10 m × 10 m, altura 5 m','ok',5]],20,0.8); PTS(60,5);` },
+LN(0.4,2.9,[['A′ = 2x − 2000/x² = 0','tinta',1],['2x = 2000/x² → 2x³ = 2000','tinta',1],['x³ = 1000 → x = 10 m','fuerza',1],['A″ = 2 + 4000/x³','giro',2],['A″(10) = 6 > 0 → mínimo','giro',2],['h = 500/100 = 5 m','dist',3],['A = 100 + 200 = 300 m²','tinta',4],['10 · 10 · 5 = 500 m³ ✓','gris',4],['base 10 m × 10 m, altura 5 m','ok',5]],20,0.72); PTS(60,5);` },
 
     { r: 'Los últimos siete minutos', g: G4, cap: 'Qué revisar antes de entregar',
       n: 'Los últimos siete minutos valen puntos. ‹1›Pregunta uno: ¿está la palabra lím en cada línea? ¿Dijiste la forma y la técnica? Prueba un valor cercano en la calculadora. ‹2›Pregunta dos: ¿está bien el signo de la pendiente? ¿Buscaste todas las soluciones? ¿La altura salió de f, y no de f prima? ‹3›Pregunta tres: ¿escribiste los puntos completos y los intervalos? ¿Justificaste con la segunda derivada? ¿Pusiste unidades y una frase final? ‹4›Si algo no te salió, escribe igual el planteamiento: la forma, la regla, la función objetivo. Eso suma. ‹5›Y no borres un desarrollo por los nervios. Respira, revisa, y entrega.',
@@ -58023,6 +58023,122 @@ LN(0.4,2.9,[['A′ = 2x − 2000/x² = 0','tinta',1],['x³ = 1000 → x = 10 m',
       n: 'Qué puede cambiar, y dónde está explicado. ‹1›En la pregunta uno: cubos o Ruffini, infinito menos infinito con fracciones, o una raíz hacia menos infinito. ‹2›En la pregunta dos: que la curva sea un cociente, que la recta venga por dos puntos, que falte una letra, o que pidan la derivada por definición. ‹3›En la pregunta tres: una función de grado cuatro, un cilindro, un costo o una utilidad. ‹4›El método no cambia: son las mismas líneas, con otros números. ‹5›Todo eso está en los tres videos desde cero. Y en el entrenador tienes los tipos más probables con números nuevos: tres seguidos sin errores, y pasas al siguiente.',
       c: `LN(-7.4,2.9,[['P1:  cubos o Ruffini ; ∞ − ∞ con fracciones ;','dist',1],['       una raíz hacia −∞','dist',1],['P2:  un cociente ; recta por dos puntos ;','giro',2],['       una letra ; derivada por definición','giro',2],['P3:  grado 4 ; cilindro ; costo o utilidad','fuerza',3],['mismas líneas, otros números','tinta',4],['entrenador: 3 seguidos sin errores','ok',5]],22,0.95);` }
   ], X);
+
+  // Desarrollo escrito de los 12 ítems (22/12, a pedido: «porque arriba queda 14x y no x²+14x?»): cada línea con su porqué. [ítem, [[TeX, por qué]…]]. Los números los revisa cal_ex_num.py.
+  const R = String.raw, lim = a => R`\mathop{\text{lím}}\limits_{x\to ${a}}`, L3 = lim('3'), L0 = lim('0'), LI = lim("\\infty"), Q = "\\sqrt{x^2+14x}", C16 = "\\sqrt{x+16}";
+  const DES = [
+    ['Pregunta 1: límites', [
+      ['a) Factorizar', [
+        [R`${L3}\frac{x^2-x-6}{x^2-9}`, 'Reemplazo x = 3: (9 − 3 − 6)/(9 − 9) = <b>0/0, indeterminado</b>. Arriba y abajo valen 0 en x = 3, así que los dos tienen el factor (x − 3).'],
+        ["x^2-x-6=(x-3)(x+2)", 'Busco dos números que multiplicados den −6 y sumados den −1: son −3 y 2.'],
+        ["x^2-9=x^2-3^2=(x-3)(x+3)", 'Diferencia de cuadrados: a² − b² = (a − b)(a + b).'],
+        [R`=${L3}\frac{\cancel{(x-3)}\,(x+2)}{\cancel{(x-3)}\,(x+3)}`, 'Cambio cada polinomio por sus factores y cancelo (x − 3). Se puede porque x se acerca a 3, pero no es 3.'],
+        [R`=${L3}\frac{x+2}{x+3}`, 'Ya no se anula abajo: ahora sí puedo reemplazar.'],
+        ["=\\frac{3+2}{3+3}=\\mathbf{\\frac{5}{6}}", 'Al reemplazar se deja de escribir «lím».']]],
+      ['b) Conjugado, 0/0', [
+        [R`${L0}\frac{${C16}-4}{x}`, 'Reemplazo x = 0: (√16 − 4)/0 = <b>0/0, indeterminado</b>. Hay una resta con raíz: uso el conjugado.'],
+        [R`=${L0}\frac{${C16}-4}{x}\times\frac{${C16}+4}{${C16}+4}`, 'Multiplico arriba <b>y abajo</b> por el conjugado. Es multiplicar por 1: no cambia el valor.'],
+        [R`=${L0}\frac{\left(${C16}\right)^2-4^2}{x\left(${C16}+4\right)}`, 'Arriba: (a − b)(a + b) = a² − b², con a = √(x + 16) y b = 4. Abajo dejo el paréntesis sin multiplicar.'],
+        [R`=${L0}\frac{x+\cancel{16}-\cancel{16}}{x\left(${C16}+4\right)}`, 'El cuadrado elimina la raíz, y 4² = 16. Se van los dos 16.'],
+        [R`=${L0}\frac{\cancel{x}}{\cancel{x}\left(${C16}+4\right)}`, 'Queda x arriba y x abajo: se cancelan, porque x no es 0.'],
+        [R`=${L0}\frac{1}{${C16}+4}`, 'Arriba queda <b>1</b>, no 0: x/x = 1.'],
+        ["=\\frac{1}{\\sqrt{16}+4}=\\frac{1}{4+4}=\\mathbf{\\frac{1}{8}}", 'Reemplazo x = 0.']]],
+      ['c) Infinito partido por infinito', [
+        [R`${LI}\frac{8x^2-3x}{4x^2+x+5}`, 'Arriba y abajo crecen sin límite: <b>∞/∞, indeterminado</b>. La mayor potencia de abajo es x².'],
+        [R`=${LI}\frac{\dfrac{8x^2}{x^2}-\dfrac{3x}{x^2}}{\dfrac{4x^2}{x^2}+\dfrac{x}{x^2}+\dfrac{5}{x^2}}`, 'Divido <b>cada término</b> por x², arriba y abajo.'],
+        [R`=${LI}\frac{8-\dfrac{3}{x}}{4+\dfrac{1}{x}+\dfrac{5}{x^2}}`, 'Simplifico: x²/x² = 1 y x/x² = 1/x.'],
+        ["=\\frac{8-0}{4+0+0}", 'Un número partido por algo que crece sin límite tiende a 0.'],
+        ["=\\frac{8}{4}=\\mathbf{2}", '']]],
+      ['d) Infinito menos infinito', [
+        [R`${LI}\left(${Q}-x\right)`, '<b>∞ − ∞, indeterminado</b> (no es 0). Hay una raíz: uso el conjugado.'],
+        [R`=${LI}\left(${Q}-x\right)\times\frac{${Q}+x}{${Q}+x}`, 'Multiplico por el conjugado, arriba y abajo. Es multiplicar por 1.'],
+        [R`=${LI}\frac{\left(${Q}\right)^2-x^2}{${Q}+x}`, '(a − b)(a + b) = a² − b², con a = √(x² + 14x) y b = x.'],
+        [R`=${LI}\frac{\cancel{x^2}+14x-\cancel{x^2}}{${Q}+x}`, 'El cuadrado elimina la raíz: queda x² + 14x. Pero <b>falta restar x²</b>, y los dos x² se van.'],
+        [R`=${LI}\frac{14x}{${Q}+x}`, 'Por eso arriba queda solo 14x. Ahora es ∞/∞.'],
+        [R`=${LI}\frac{\dfrac{14x}{x}}{\dfrac{${Q}}{x}+\dfrac{x}{x}}`, 'Divido cada parte por x.'],
+        [R`=${LI}\frac{14}{\sqrt{\dfrac{x^2+14x}{x^2}}+1}`, 'La x entra a la raíz como x², porque x = √(x²) cuando x es positivo.'],
+        [R`=${LI}\frac{14}{\sqrt{1+\dfrac{14}{x}}+1}`, 'Dentro de la raíz: x²/x² = 1 y 14x/x² = 14/x.'],
+        ["=\\frac{14}{\\sqrt{1+0}+1}=\\frac{14}{2}=\\mathbf{7}", '14/x tiende a 0.']]]]],
+    ['Pregunta 2: recta, derivadas y tangentes', [
+      ['a) Pendiente de L y la paralela', [
+        ["6x-2y+5=0", 'Para ver la pendiente, dejo la y sola.'],
+        ["-2y=-6x-5", 'Paso 6x y 5 al otro lado: cambian de signo.'],
+        ["y=\\frac{-6x-5}{-2}=3x+\\frac{5}{2}", 'Divido <b>todo</b> por −2. La pendiente es el número que acompaña a x: <b>m = 3</b>.'],
+        ["m=-\\frac{A}{B}=-\\frac{6}{-2}=3", 'Comprobación con la fórmula, con A = 6 y B = −2.'],
+        ["y-y_1=m(x-x_1)", 'La paralela tiene la misma pendiente, 3, y pasa por (1, −2). Uso punto pendiente.'],
+        ["y-(-2)=3(x-1)", 'Reemplazo x₁ = 1 e y₁ = −2. Menos por menos da más: y + 2.'],
+        ["y+2=3x-3", 'Multiplico el 3 por los dos términos del paréntesis.'],
+        ["\\mathbf{y=3x-5}", 'Paso el 2 restando: −3 − 2 = −5.']]],
+      ['b) Derivar g(x): producto y cadena', [
+        ["g(x)=x\\,e^{4x}", 'Son dos partes que se multiplican: regla del producto.'],
+        ["(u\\,v)'=u'\\,v+u\\,v'", 'La fórmula. Aquí u = x y v = e<sup>4x</sup>.'],
+        ["u'=1\\qquad v'=e^{4x}\\times 4", 'En v hay una función adentro (4x). Por la cadena se multiplica por su derivada, 4.'],
+        ["g'(x)=1\\times e^{4x}+x\\times 4e^{4x}", 'Reemplazo en la fórmula.'],
+        ["\\mathbf{g'(x)=e^{4x}(1+4x)}", 'Saco e<sup>4x</sup> como factor común.']]],
+      ['b) Derivar h(x): cociente', [
+        ["h(x)=\\frac{3x+1}{x^2+2}", 'Una división: regla del cociente.'],
+        ["\\left(\\frac{u}{v}\\right)'=\\frac{u'\\,v-u\\,v'}{v^2}", 'La fórmula. Aquí u = 3x + 1 y v = x² + 2.'],
+        ["u'=3\\qquad v'=2x", 'Derivo cada parte por separado.'],
+        ["h'(x)=\\frac{3(x^2+2)-(3x+1)(2x)}{(x^2+2)^2}", 'Reemplazo en la fórmula, con paréntesis.'],
+        ["=\\frac{3x^2+6-(6x^2+2x)}{(x^2+2)^2}", 'Multiplico: 3(x² + 2) = 3x² + 6 y (3x + 1)(2x) = 6x² + 2x.'],
+        ["=\\frac{3x^2+6-6x^2-2x}{(x^2+2)^2}", '<b>El menos cambia los dos términos</b> del paréntesis.'],
+        ["\\mathbf{h'(x)=\\frac{-3x^2-2x+6}{(x^2+2)^2}}", 'Junto: 3x² − 6x² = −3x².']]],
+      ['c) Puntos con tangente paralela a L', [
+        ["f(x)=x^3-3x^2+3x+1", 'Paralela a L quiere decir misma pendiente: 3.'],
+        ["f'(x)=3x^2-6x+3", 'La pendiente de la tangente es la derivada.'],
+        ["3x^2-6x+3=3", 'Igualo la derivada a la pendiente de L.'],
+        ["3x^2-6x=0", 'Resto 3 en los dos lados: 3 − 3 = 0.'],
+        ["3x(x-2)=0", 'Factor común 3x. No dividas por x: perderías la solución x = 0.'],
+        ["x=0\\quad\\text{o}\\quad x=2", 'Un producto es 0 si alguno de sus factores es 0.'],
+        ["f(0)=0-0+0+1=1", 'La altura se saca de <b>f</b>, no de f′.'],
+        ["f(2)=2^3-3\\times 2^2+3\\times 2+1", 'Reemplazo x = 2 en f.'],
+        ["f(2)=8-12+6+1=3", 'Los puntos son <b>(0, 1) y (2, 3)</b>.']]],
+      ['d) Las ecuaciones de las tangentes', [
+        ["y-y_1=m(x-x_1)", 'Punto pendiente, con m = 3 en los dos puntos.'],
+        ["y-1=3(x-0)", 'En (0, 1).'],
+        ["\\mathbf{y=3x+1}", 'Paso el 1 sumando.'],
+        ["y-3=3(x-2)", 'En (2, 3).'],
+        ["y=3x-6+3", 'Multiplico 3(x − 2) = 3x − 6 y paso el 3 sumando.'],
+        ["\\mathbf{y=3x-3}", 'Los cortes son 1 y −3, distintos de 5/2: ninguna es la misma recta L. <b>Hay dos tangentes paralelas a L.</b>']]]]],
+    ['Pregunta 3: análisis y optimización', [
+      ['a) Crece, decrece y extremos', [
+        ["f(x)=x^3-9x^2+15x+5", 'f crece donde f′ es positiva y decrece donde es negativa.'],
+        ["f'(x)=3x^2-18x+15", 'Derivo término a término.'],
+        ["=3(x^2-6x+5)", 'Saco el 3 como factor común.'],
+        ["=3(x-1)(x-5)", 'Dos números que multiplicados den 5 y sumados den −6: −1 y −5.'],
+        ["x=1\\quad\\text{y}\\quad x=5", 'Son los críticos: ahí f′ = 0. Parten la recta en tres tramos.'],
+        ["f'(0)=3(-1)(-5)=15>0", 'Pruebo un número de cada tramo. Antes de 1: <b>crece</b>.'],
+        ["f'(2)=3(1)(-3)=-9<0", 'Entre 1 y 5: <b>decrece</b>.'],
+        ["f'(6)=3(5)(1)=15>0", 'Después de 5: <b>crece</b>.'],
+        ["f(1)=1-9+15+5=12", 'En x = 1 pasa de crecer a decrecer: <b>máximo en (1, 12)</b>.'],
+        ["f(5)=125-225+75+5=-20", 'En x = 5 pasa de decrecer a crecer: <b>mínimo en (5, −20)</b>.']]],
+      ['b) Concavidad e inflexión', [
+        ["f''(x)=6x-18", 'Derivo f′ = 3x² − 18x + 15.'],
+        ["6x-18=0", 'Busco dónde puede cambiar la concavidad.'],
+        ["x=\\frac{18}{6}=3", ''],
+        ["f''(0)=-18<0", 'Antes de 3: cóncava hacia abajo, como un techo.'],
+        ["f''(4)=24-18=6>0", 'Después de 3: cóncava hacia arriba, como un vaso.'],
+        ["f(3)=27-81+45+5=-4", 'Hay inflexión en <b>(3, −4)</b>, porque f″ cambia de signo.']]],
+      ['c) Plantear el estanque', [
+        ["V=x\\times x\\times h=x^2h", 'x es el lado de la base cuadrada y h la altura.'],
+        ["x^2h=500\\;\\Rightarrow\\; h=\\frac{500}{x^2}", 'El volumen es el dato fijo. Dejo h sola.'],
+        ["A=x^2+4xh", 'Lo que quiero mínimo: el fondo (x²) más 4 paredes de x por h. No tiene tapa.'],
+        ["A(x)=x^2+4x\\times\\frac{500}{x^2}", 'Reemplazo h para que quede una sola variable.'],
+        ["A(x)=x^2+\\frac{2000\\,x}{x^2}", '4 × 500 = 2000.'],
+        ["\\mathbf{A(x)=x^2+\\frac{2000}{x}},\\quad x>0", 'x/x² = 1/x. El dominio es x > 0, porque es un largo.']]],
+      ['d) Derivar, justificar e interpretar', [
+        ["A(x)=x^2+2000\\,x^{-1}", 'Escribo 1/x como x⁻¹ para derivar.'],
+        ["A'(x)=2x-2000\\,x^{-2}=2x-\\frac{2000}{x^2}", 'El −1 baja multiplicando y el exponente queda en −2.'],
+        ["2x-\\frac{2000}{x^2}=0", 'En el mínimo la derivada es 0.'],
+        ["2x=\\frac{2000}{x^2}", 'Paso la fracción al otro lado.'],
+        ["2x^3=2000", 'Multiplico los dos lados por x².'],
+        ["x^3=1000\\;\\Rightarrow\\; x=10", 'Divido por 2 y saco raíz cúbica: 10 × 10 × 10 = 1000.'],
+        ["A''(x)=2+\\frac{4000}{x^3}", 'Derivo de nuevo: −2 por −2000 es 4000, y el exponente queda en −3.'],
+        ["A''(10)=2+\\frac{4000}{1000}=6>0", 'Positiva: en x = 10 hay un <b>mínimo</b>.'],
+        ["h=\\frac{500}{10^2}=\\frac{500}{100}=5", 'La altura sale de la fórmula de h.'],
+        ["A(10)=10^2+\\frac{2000}{10}=300", '<b>Respuesta:</b> base de 10 m × 10 m y altura de 5 m. Usa 300 m² de material, que es lo mínimo.']]]]]];
+  const DES_HTML = `<style>.dsl .dsi{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:8px 0}.dsl .dsi>summary{padding:12px 14px;font-weight:650;cursor:pointer}.dsl ol{margin:0;padding:0 14px 12px;list-style:none;counter-reset:d}.dsl li{counter-increment:d;position:relative;padding:10px 0 10px 34px;border-top:1px solid var(--line)}.dsl li::before{content:counter(d);position:absolute;left:0;top:14px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;display:grid;place-items:center}.dsl .dsf{overflow-x:auto;overflow-y:hidden;padding:3px 0}.dsl .dsf .katex{font-size:1.12em}.dsl .dsq{margin:5px 0 0;color:var(--muted);font-size:15px;line-height:1.45}.dsl .dsq b{color:var(--fg)}@media(max-width:400px){.dsl .dsf .katex{font-size:1em}}</style><div class="dsl"><h2>Desarrollo completo, línea por línea</h2><p>Los mismos ejercicios del video, sin saltarse pasos: qué se escribe y por qué. Hazlo primero en papel y abre el que quieras comparar.</p>`
+    + DES.map(([g, its]) => `<h3>${g}</h3>` + its.map(([n, ps]) => `<details class="dsi"><summary>${n}</summary><ol>${ps.map(([x, q]) => `<li><div class="dsf">$\\displaystyle ${x.replace(/</g, '&lt;').replace(/>/g, '&gt;')}$</div>${q ? `<p class="dsq">${q}</p>` : ''}</li>`).join('')}</ol></details>`).join('')).join('') + '</div>';
 
   UP.paginas.splice(UP.paginas.findIndex(p => p.id === 'cex-cero'), 0, { id: 'cex-modelo', etiqueta: '⭐ Míralo primero', titulo: 'El examen más probable, resuelto completo (video con voz)',
     descripcion: 'Un examen entero con el caso típico de cada fila de la tabla, escrito como se entrega: qué va en cada línea y cuántos puntos llevas', bloques: [
@@ -58033,6 +58149,7 @@ LN(0.4,2.9,[['A′ = 2x − 2000/x² = 0','tinta',1],['x³ = 1000 → x = 10 m',
 <tr><td><b>3</b></td><td>f(x) = x³ − 9x² + 15x + 5.<br>a) Crecimiento, decrecimiento y extremos.<br>b) Concavidad e inflexión.<br>Además, un estanque sin tapa, de base cuadrada, debe guardar 500 m³ con el menor material posible.<br>c) Plantea la función y su dominio.<br>d) Encuentra las medidas, justifica con la segunda derivada e interpreta.</td></tr></table>
 <p><b>Cómo usarlo:</b> haz primero cada ítem en papel, y después mira la fase y compara línea por línea. Los 5 puntos por ítem son un supuesto: la tabla solo dice 20 por pregunta.</p>` },
       VM,
+      { tipo: 'texto', html: DES_HTML },
       { tipo: 'nota', titulo: '¿Y después?', html: '<p>Pasa al <a href="#p/cex-entrena">entrenador</a>: los mismos tipos de ejercicio, con números nuevos cada vez. Cuando te salgan 3 seguidos de cada uno, haz el <a href="#p/cex-sim-h">simulacro H</a> con cronómetro.</p>' }] });
 })();
 
