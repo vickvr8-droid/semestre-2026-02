@@ -82741,6 +82741,58 @@ T(-7.4,-1.6,'5. ítem c: W = τ·θ, K = ½·I·ω², W_neto = ΔK','tinta',20,'
         ['D5', 'No es correcto. W_freno = ΔK: −3,20·θ = 0 − ½·0,400·ω₀² → θ = 0,0625·ω₀². Con 30,0 rad/s: K₀ = 180 J y θ = 56,3 rad ✓. Con el doble (60,0 rad/s), K₀ es 4 veces mayor (720 J) y el disco da 4 veces más vueltas (35,8), no el doble.']],
       respuesta: 'I = 0,400 kg·m² · τ = −3,20 N·m · α = −8,00 rad/s² · t = 3,75 s · 56,3 rad = 8,95 vueltas · v₀ = 12,0 m/s · c) no es correcto.' }]);
 
+  // ---------- 21/12 noche: formas D y E, nivel difícil (la universidad no pone el caso fácil). Combinan variantes que explican los videos «desde cero»:
+  //   D: choque elástico al revés (Ej. 2 «Si dice elástico» + Ej. 4 «Al revés») · varilla con masa que cae por su peso (Ej. 2 I del sistema + Ej. 3 «el peso sí hace torque» y «si α cambia: usa la energía»).
+  //   E: choque de frente y vuelo (Ej. 3 + Ej. 1) con un c) verdadero · rueda que ya giraba y frena, al revés (Ej. 5, 6 y 7 de la P2).
+  // Números verificados en pruebas/semestre/mec_ex_num.py (sección «D y E»).
+  const FIG_D = MESA('1,00 kg → v_A = ?', '2,00 kg (quieto)', '<text x="340" y="132" font-size="14">1,225 m</text>');
+  const FIG_E = MESA('3,00 kg → 4,00 m/s', '1,00 kg ← 2,00 m/s', '<text x="340" y="132" font-size="14">0,784 m</text>').replace('x="282" y="52"', 'x="200" y="52"').replace('x="302" y="71"', 'x="220" y="71"').replace('x="302" y="40"', 'x="230" y="40"');
+  const SD = SIM('Examen simulado · Forma D (difícil)', [
+    { titulo: 'El choque elástico que se resuelve al revés',
+      enunciado: `${FIG_D}<p>Un bloque A de 1,00 kg se desliza por una mesa horizontal <b>sin roce</b> y choca <b>elásticamente</b> con un bloque B de 2,00 kg, quieto en el borde de la mesa, que está a 1,225 m del suelo. B sale horizontal y cae a 1,20 m del pie de la mesa. Use g = 9,8 m/s².</p><p><b>Tarea:</b> reconstruir el choque a partir de dónde cae B.</p>`,
+      partes: P8('Dibuje la situación con el sentido positivo y los ejes del vuelo. Plantee el vuelo de B y las dos leyes del choque elástico, y explique en qué orden las va a usar para llegar a la velocidad inicial de A.',
+        'Calcule el tiempo de vuelo, la velocidad de B al salir, la velocidad que traía A, la velocidad de A después del choque (con su signo), y la velocidad (módulo y dirección) con que B toca el suelo.',
+        'Un compañero afirma: «B toca el suelo con el doble de la rapidez con que salió de la mesa». ¿Es correcto? Decida y respalde con la energía en el vuelo.'),
+      pauta: [['D1', 'm_A = 1,00 kg, m_B = 2,00 kg quieto, h = 1,225 m, x = 1,20 m, v_A desconocida. Sentido + hacia el borde. Vuelo: origen en el borde, x hacia adelante, y hacia arriba.'],
+        ['D2', 'Se parte del final: el vuelo da v_B′ (h = ½gt², x = v_B′·t). Después el choque elástico con B quieto: se conservan el momentum y la energía cinética, y queda v_B′ = 2m_A/(m_A + m_B)·v_A y v_A′ = (m_A − m_B)/(m_A + m_B)·v_A.'],
+        ['D3', 't = √(2·1,225/9,8) = 0,500 s · v_B′ = 1,20/0,500 = 2,40 m/s · v_A = 2,40·3/2 = 3,60 m/s · v_A′ = (1 − 2)/3·3,60 = −1,20 m/s · v_y = 4,90 m/s → v = 5,46 m/s, 63,9° bajo la horizontal.'],
+        ['D4', 'A venía a 3,60 m/s. Después del choque A rebota hacia atrás a 1,20 m/s (por eso no cae de la mesa) y B sale a 2,40 m/s, vuela 0,500 s y llega al suelo a 5,46 m/s, inclinado 63,9° hacia abajo.'],
+        ['D5', 'No es correcto. Energía en el vuelo (la masa se cancela): v² = v_B′² + 2gh = 5,76 + 24,01 = 29,77 → v = 5,46 m/s, que es 2,27 veces 2,40 m/s, no el doble. Control del choque: K antes = 6,48 J y K después = 0,72 + 5,76 = 6,48 J ✓ (elástico).']],
+      respuesta: 't = 0,500 s · v_B′ = 2,40 m/s · v_A = 3,60 m/s · v_A′ = −1,20 m/s · v = 5,46 m/s a 63,9° · c) no es correcto.' },
+    { titulo: 'La varilla con una masa que cae por su peso',
+      enunciado: `<p>Una varilla uniforme de 1,20 kg y 1,00 m gira sin roce en torno a un eje horizontal fijo en uno de sus extremos. En el otro extremo tiene pegada una masa pequeña de 0,300 kg. Se sostiene en posición <b>horizontal</b> y se suelta desde el reposo. Use g = 9,8 m/s².</p><p><b>Tarea:</b> describir el giro desde que se suelta hasta que pasa por la vertical.</p>`,
+      partes: P8('Dibuje la varilla horizontal con el eje, los dos pesos, sus brazos y el sentido positivo. Determine el momento de inercia del sistema y plantee Σ τ = I·α al soltarla. Explique por qué para llegar a la vertical no sirven las fórmulas de α constante.',
+        'Calcule el momento de inercia, el torque neto y la aceleración angular justo al soltarla, la rapidez angular al pasar por la vertical y la rapidez de la masa de la punta en ese instante.',
+        'Un compañero afirma: «con el α inicial y ω² = 2·α·θ, con θ = π/2, se obtiene la rapidez angular en la vertical». ¿Es correcto? Decida y respalde con trabajo y energía.'),
+      pauta: [['D1', 'M = 1,20 kg, L = 1,00 m, m = 0,300 kg en la punta, parte del reposo y horizontal. Eje en un extremo. Peso de la varilla en su centro (brazo L/2), peso de la masa en la punta (brazo L). + : el sentido en que cae.'],
+        ['D2', 'I = ⅓ML² + mL². Al soltarla: Σ τ = Mg·L/2 + mg·L = I·α. Al girar, los brazos se achican (el peso deja de ser perpendicular), así que α cambia y no sirve ω² = 2αθ: se usa energía, Mg·L/2 + mg·L = ½Iω².'],
+        ['D3', 'I = 0,400 + 0,300 = 0,700 kg·m² · Σ τ = 5,88 + 2,94 = 8,82 N·m · α = 8,82/0,700 = 12,6 rad/s² · energía: 8,82 J = ½·0,700·ω² → ω = 5,02 rad/s · v = L·ω = 5,02 m/s.'],
+        ['D4', 'Al soltarla gira con 12,6 rad/s², pero esa aceleración va bajando. Pasa por la vertical a 5,02 rad/s y la masa de la punta va a 5,02 m/s.'],
+        ['D5', 'No es correcto. Con el α inicial: ω = √(2·12,6·π/2) = 6,29 rad/s, más que 5,02 rad/s, porque supone que α se mantiene y en realidad disminuye. Por energía: W del peso = 8,82 J = ΔK → ω = 5,02 rad/s.']],
+      respuesta: 'I = 0,700 kg·m² · Σ τ = 8,82 N·m · α = 12,6 rad/s² · ω = 5,02 rad/s · v = 5,02 m/s · c) no es correcto.' }]);
+  const SE = SIM('Examen simulado · Forma E (difícil)', [
+    { titulo: 'El choque de frente y el bloque que cae',
+      enunciado: `${FIG_E}<p>Sobre una mesa horizontal <b>sin roce</b>, un bloque A de 3,00 kg va hacia el borde a 4,00 m/s y un bloque B de 1,00 kg viene en sentido contrario a 2,00 m/s. Chocan, <b>quedan pegados</b> y salen horizontalmente del borde de la mesa, que está a 0,784 m del suelo. Use g = 9,8 m/s².</p><p><b>Tarea:</b> describir el choque y el vuelo.</p>`,
+      partes: P8('Dibuje la situación con el sentido positivo y ponga el signo de cada velocidad. Plantee el principio del choque y las ecuaciones del vuelo por eje, justificando el plan.',
+        'Calcule la velocidad después del choque, la variación de energía cinética y el porcentaje que se pierde, el tiempo de vuelo, la distancia al pie de la mesa y la velocidad (módulo y dirección) al tocar el suelo.',
+        'Un compañero afirma: «como B venía en contra, el bloque pegado cae más cerca de la mesa que si B hubiera estado quieto». ¿Es correcto? Decida y respalde comparando con ese otro caso.'),
+      pauta: [['D1', 'm_A = 3,00 kg, v_A = +4,00 m/s, m_B = 1,00 kg, v_B = −2,00 m/s (viene en contra), h = 0,784 m. Sentido + hacia el borde. Vuelo: origen en el borde.'],
+        ['D2', 'Choque: no hay fuerza horizontal externa → momentum: m_A·v_A + m_B·v_B = (m_A + m_B)·v′, con el signo de v_B. ΔK = K después − K antes. Vuelo: h = ½gt², x = v′·t, v_y = g·t.'],
+        ['D3', 'v′ = (12,0 − 2,00)/4,00 = 2,50 m/s · K antes = 24,0 + 2,00 = 26,0 J, K después = 12,5 J → ΔK = −13,5 J (se pierde el 51,9 %) · t = √(2·0,784/9,8) = 0,400 s · x = 1,00 m · v_y = 3,92 m/s → v = 4,65 m/s, 57,5° bajo la horizontal.'],
+        ['D4', 'Pegados salen hacia el borde a 2,50 m/s. En el choque se pierden 13,5 J, más de la mitad de la energía. Vuelan 0,400 s, caen a 1,00 m del pie de la mesa y llegan a 4,65 m/s, inclinados 57,5° hacia abajo.'],
+        ['D5', 'Es correcto. Si B hubiera estado quieto: v′ = 12,0/4,00 = 3,00 m/s y x = 3,00·0,400 = 1,20 m, más lejos que 1,00 m. El momentum de B, al venir en contra, le resta al de A. El tiempo de vuelo es el mismo porque solo depende de la altura.']],
+      respuesta: 'v′ = 2,50 m/s · ΔK = −13,5 J (51,9 %) · t = 0,400 s · x = 1,00 m · v = 4,65 m/s a 57,5° · c) es correcto.' },
+    { titulo: 'La rueda que giraba y hay que frenar',
+      enunciado: `<p>Una rueda (disco macizo) de 4,00 kg y 0,500 m de radio gira a <b>300 rpm</b> en torno a un eje fijo sin roce. Se le aplica en el borde una fuerza tangente constante, en contra del giro, y la rueda se detiene después de dar exactamente <b>10 vueltas</b>.</p><p><b>Tarea:</b> encontrar la fuerza de freno.</p>`,
+      partes: P8('Dibuje la rueda con el eje, la fuerza de freno, su brazo y el sentido positivo. Determine el momento de inercia y plantee el plan para llegar a la fuerza a partir de las vueltas, justificando cada ecuación.',
+        'Calcule la rapidez angular inicial en rad/s, el ángulo total, la aceleración angular, el torque de freno, la fuerza y el tiempo que tarda en detenerse.',
+        'Un compañero afirma: «si la rueda girara al doble de rpm, con la misma fuerza daría el doble de vueltas antes de parar». ¿Es correcto? Decida y respalde con trabajo y energía.'),
+      pauta: [['D1', 'M = 4,00 kg, R = 0,500 m, ω₀ = 300 rpm, se detiene (ω = 0) en 10 vueltas. + : el sentido del giro; la fuerza de freno hace torque negativo, con brazo R.'],
+        ['D2', 'I = ½MR². Se parte de lo que se sabe del movimiento: ω² = ω₀² + 2αθ da α; después Σ τ = I·α da el torque y F = τ/R. Unidades: ω₀ en rad/s (rpm·2π/60) y θ en rad (vueltas·2π).'],
+        ['D3', 'I = 0,500 kg·m² · ω₀ = 300·2π/60 = 31,4 rad/s · θ = 20π = 62,8 rad · α = −31,4²/(2·62,8) = −7,85 rad/s² · τ = 0,500·7,85 = 3,93 N·m · F = 3,93/0,500 = 7,85 N · t = 31,4/7,85 = 4,00 s.'],
+        ['D4', 'La rueda empieza a 31,4 rad/s y frena con 7,85 rad/s². Basta una fuerza de 7,85 N en el borde para detenerla en 10 vueltas, y tarda 4,00 s.'],
+        ['D5', 'No es correcto. Trabajo del freno = ΔK: F·R·θ = ½Iω₀². Con el doble de ω₀, K se multiplica por 4, así que θ también: daría 40 vueltas, no 20. Control: W = 3,93·62,8 = 247 J = ½·0,500·31,4² = 247 J ✓.']],
+      respuesta: 'I = 0,500 kg·m² · ω₀ = 31,4 rad/s · θ = 62,8 rad · α = −7,85 rad/s² · τ = 3,93 N·m · F = 7,85 N · t = 4,00 s · c) no es correcto (serían 40 vueltas).' }]);
   const TX = html => ({ tipo: 'texto', html });
   const NOTA = (titulo, html) => ({ tipo: 'nota', titulo, html });
   const PASO = (etiqueta, titulo, bloques) => ({ etiqueta, titulo, bloques });
@@ -82770,11 +82822,11 @@ T(-7.4,-1.6,'5. ítem c: W = τ·θ, K = ½·I·ω², W_neto = ΔK','tinta',20,'
         { etiqueta: 'Sáb 19 / Dom 20', titulo: 'Entender lo nuevo', sub: 'unas 1,5 horas (después de Álgebra)', tareas: [
           { min: 10, hacer: 'Leer «Cómo es el examen y cómo se corrige»', ir: [['Ir', '#l/mex-como']] },
           { min: 60, hacer: 'Video de la pregunta 1 (choque y vuelo): es lo nuevo', ir: [['Ir', '#p/mex-cero']] }] },
-        { etiqueta: 'Lunes 21 (tarde)', titulo: 'Rotación y práctica con reloj', sub: '2,5 horas', tareas: [
-          { min: 50, hacer: 'Video de la pregunta 2 (rotación): si viste el de la PAR, solo las fases que te cuesten', ir: [['Ir', '#p/mex-cero']] },
-          { min: 95, hacer: 'Examen simulado A, en papel, con cronómetro; corrígete por dimensión', ir: [['Ir', '#p/mex-sim-a']] }] },
+        { etiqueta: 'Lunes 21 (noche)', titulo: 'Practicar lo difícil', sub: 'unas 1,5 horas, y a dormir', tareas: [
+          { min: 80, hacer: 'Examen simulado D (difícil), en papel, con cronómetro; corrígete por dimensión. Si te trabas, mira en el video la fase que corresponde', ir: [['D', '#p/mex-sim-d'], ['Video', '#p/mex-cero']] },
+          { min: 15, hacer: 'Leer la pauta de la E (la otra difícil)', ir: [['E', '#p/mex-sim-e']] }] },
         { etiqueta: 'Martes 22', titulo: 'Repaso corto', sub: '30 min antes', tareas: [
-          { min: 20, hacer: 'Leer las pautas de la B y la C', ir: [['B', '#p/mex-sim-b'], ['C', '#p/mex-sim-c']] },
+          { min: 20, hacer: 'Leer las pautas de la B y la C (nivel medio)', ir: [['B', '#p/mex-sim-b'], ['C', '#p/mex-sim-c']] },
           { min: 10, hacer: 'Repasar el formulario y el orden de cada pregunta', ir: [['Ir', '#p/mex-formulario']] }] }] }]),
     PG('mex-tabla', '📄 Oficial', 'Tabla de especificaciones del examen', 'Lo que entra, cuántos puntos vale y cómo se corrige', [
       TX(`<p><b>Examen final · Mecánica 83504 · 2026-02</b> · Unidades I, II y III · Martes 22 de diciembre de 2026, 09:45 a 11:05 (80 min).</p>
@@ -82794,16 +82846,20 @@ T(-7.4,-1.6,'5. ítem c: W = τ·θ, K = ½·I·ω², W_neto = ΔK','tinta',20,'
 <p><b>Situaciones referenciales:</b> P1, dos cuerpos que chocan en 1D sobre una superficie horizontal sin roce y luego un lanzamiento desde un borde. P2, un disco, polea, rueda o varilla en un eje fijo bajo una fuerza o una carga.</p>
 <p><b>No son foco:</b> movimiento circular y relativo, Hooke, trabajo del roce, potencia, choques en 2D, centro de masa, estática rotacional y rodadura. El momentum angular no se evalúa. El examen incluye el formulario del curso con la tabla de momentos de inercia.</p>`)]),
     PG('mex-formulario', '📋 Formulario', 'Formulario del examen de Mecánica', 'El del curso (nuestra versión) y para qué sirve cada fórmula', [TX(FORM_HTML)]),
-    PG('mex-simulacros', '📁 Carpeta', 'Simulacros', 'Los 3 exámenes simulados (A, B y C): 80 min, 2 preguntas de 20 pts, corrección D1–D5', [
+    PG('mex-simulacros', '📁 Carpeta', 'Simulacros', '5 exámenes simulados por nivel (A base, B y C medio, D y E difícil): 80 min, 2 preguntas de 20 pts, corrección D1–D5', [
       TX('<p>Cada forma es un examen completo: <b>80 minutos, 2 preguntas de 20 puntos</b> (a = 8, b = 8, c = 4), con el formulario. Hazla en papel con el cronómetro y, al terminar, toca «Terminé» para corregirte por dimensión.</p>'),
-      TX('<div class="tiles secs">' + [['a', 'Forma A', 'P1: se pegan y caen de la mesa · P2: polea con un bloque colgando'],
-        ['b', 'Forma B', 'P1: choque elástico, cada uno cae por su lado · P2: varilla con una masa y una fuerza inclinada'],
-        ['c', 'Forma C', 'P1: choque de frente (signos) · P2: disco que frena']]
-        .map(([k, t, d]) => `<a class="tile" href="#p/mex-sim-${k}"><span class="tn">⏱️ Simulacro</span><span class="tt">Examen simulado · ${t}</span><span class="tw">${d}</span></a>`).join('') + '</div>'),
-      NOTA('Orden sugerido', '<p>A primero, con reloj. Después B y C, o al menos lee sus pautas. Entre las tres cubren los tres tipos de choque (se pegan, elástico y de frente) y las variantes de rotación.</p>')]),
+      TX('<div class="tiles secs">' + [['a', 'Forma A', 'Nivel 1: base', 'P1: se pegan y caen de la mesa. P2: polea con un bloque colgando'],
+        ['b', 'Forma B', 'Nivel 2: medio', 'P1: choque elástico, cada uno cae por su lado. P2: varilla con una masa y una fuerza inclinada'],
+        ['c', 'Forma C', 'Nivel 2: medio', 'P1: choque de frente (signos). P2: disco que frena'],
+        ['d', 'Forma D', 'Nivel 3: difícil', 'P1: choque elástico resuelto al revés, desde dónde cae. P2: varilla con una masa que cae por su peso (α cambia: energía)'],
+        ['e', 'Forma E', 'Nivel 3: difícil', 'P1: choque de frente, pérdida de energía y un c) verdadero. P2: rueda que giraba en rpm y se frena en 10 vueltas (al revés)']]
+        .map(([k, t, n, d]) => `<a class="tile" href="#p/mex-sim-${k}"><span class="tn">⏱️ ${n}</span><span class="tt">Examen simulado · ${t}</span><span class="tw">${d}</span></a>`).join('') + '</div>'),
+      NOTA('Orden sugerido', '<p>La universidad no pone el caso fácil: el examen se parecerá más al <b>nivel 2 o 3</b>. Si tienes poco tiempo, haz una del nivel 3 (D o E) con reloj y lee la pauta de la otra. Todo lo que piden D y E está explicado en los videos «desde cero»: el elástico, el «al revés», el choque de frente, la varilla que cae y la rueda que frena.</p>')]),
     { ...PG('mex-sim-a', '⏱️ Simulacro', 'Examen simulado · Forma A', 'Se pegan y caen de la mesa · polea con un bloque colgando', [SA]), dentro: 'mex-simulacros' },
     { ...PG('mex-sim-b', '⏱️ Simulacro', 'Examen simulado · Forma B', 'Choque elástico y dos vuelos · varilla con una masa y una fuerza inclinada', [SB]), dentro: 'mex-simulacros' },
-    { ...PG('mex-sim-c', '⏱️ Simulacro', 'Examen simulado · Forma C', 'Choque de frente · disco que frena', [SC]), dentro: 'mex-simulacros' }];
+    { ...PG('mex-sim-c', '⏱️ Simulacro', 'Examen simulado · Forma C', 'Choque de frente · disco que frena', [SC]), dentro: 'mex-simulacros' },
+    { ...PG('mex-sim-d', '⏱️ Difícil', 'Examen simulado · Forma D (difícil)', 'Choque elástico al revés · varilla con una masa que cae por su peso', [SD]), dentro: 'mex-simulacros' },
+    { ...PG('mex-sim-e', '⏱️ Difícil', 'Examen simulado · Forma E (difícil)', 'Choque de frente · rueda que se frena en 10 vueltas', [SE]), dentro: 'mex-simulacros' }];
 
   const U = { id: 'mec-ex', materia: 'mecanica', nombre: '📝 Examen · martes 22-12-2026', corto: 'Examen',
     descripcion: 'Examen final · 09:45–11:05 (80 min) · 2 preguntas de 20 pts · choque y vuelo (P1) y rotación en un eje fijo (P2)',
